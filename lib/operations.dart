@@ -1,0 +1,32 @@
+import 'package:flutter/material.dart';
+import 'api.dart';
+import 'records.dart';
+
+/// Modules are opt-in per environment and per authenticated staff member.
+Map<String,WidgetBuilder> operationPages(BusinessApi api,Json profile,bool Function(String) can){
+  final enabled=profile['features'];
+  if(enabled is! List) return {};
+  final pages=<String,WidgetBuilder>{};
+  void register(String flag,String permission,String title,String path,List<InputSpec> fields){
+    if(enabled.contains(flag) && can(permission)) {
+      pages[title]=(_)=>Records(api,path,fields,write:false);
+    }
+  }
+  register('inventory','inventory.read','Persediaan','inventory',const [
+    InputSpec('name','Barang'),InputSpec('balance','Saldo'),InputSpec('unit','Satuan'),InputSpec('tracking_status','Pelacakan')]);
+  register('inventory','inventory.read','Mutasi stok','inventory/movements',const [
+    InputSpec('item_name','Barang'),InputSpec('type','Jenis'),InputSpec('delta','Perubahan'),InputSpec('unit','Satuan'),InputSpec('source_reference','Referensi')]);
+  register('purchases','purchases.read','Pembelian','purchases',const [
+    InputSpec('supplier','Pemasok'),InputSpec('receipt_status','Penerimaan'),InputSpec('payment_status','Pembayaran'),InputSpec('total','Total (Rp)')]);
+  if(profile['role']=='owner'){
+    register('production','production.read','Produksi','production',const [
+      InputSpec('batch_number','Nomor batch'),InputSpec('product_name','Produk'),InputSpec('status','Status'),InputSpec('good_qty','Hasil layak jual')]);
+  }
+  register('capital','capital.read','Setoran modal','capital',const [
+    InputSpec('member_name','Anggota'),InputSpec('business_date','Tanggal'),InputSpec('amount','Setoran (Rp)')]);
+  register('capital','capital.read','Anggota modal','members',const [
+    InputSpec('name','Nama'),InputSpec('status','Status')]);
+  register('cash_book','cash.read','Buku kas','cash/movements',const [
+    InputSpec('description','Keterangan'),InputSpec('account_name','Akun'),InputSpec('amount','Mutasi (Rp)'),InputSpec('business_date','Tanggal')]);
+  return pages;
+}

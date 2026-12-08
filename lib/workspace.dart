@@ -1,4 +1,5 @@
-﻿import 'product_detail.dart';
+﻿import 'operations.dart';
+import 'product_detail.dart';
 import 'costing.dart';
 import 'finance.dart';
 import 'sales.dart';
@@ -52,6 +53,7 @@ class _WorkspaceState extends State<Workspace> {
         if(staff.finance && staff.can('ingredients.read')) ListTile(title:const Text('Bahan baku'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Bahan baku')),body:Records(api,'ingredients',ingredientFields,write:staff.role=='owner' && staff.can('ingredients.write')))))),
         if(staff.role=='owner' && staff.can('recipes.read')) ListTile(title:const Text('Simulasi harga'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Simulasi harga')),body:const Pricing())))),
         if(staff.role=='owner' && staff.can('settings.read')) ListTile(title:const Text('Pengaturan bisnis'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SettingsView(api)))),
+        if(staff.finance) ...operationPages(api,staff.data,staff.can).entries.map((e)=>ListTile(title:Text(e.key),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(ctx)=>Scaffold(appBar:AppBar(title:Text(e.key)),body:e.value(ctx)))))),
         widget.logout,
       ])),
     ];
@@ -63,6 +65,7 @@ class _WorkspaceState extends State<Workspace> {
         destinations: pages.map((p) => NavigationDestination(icon: Icon(p.$2), label: p.$1)).toList()));
   }
 }
+
 
 
 
