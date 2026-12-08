@@ -4,11 +4,17 @@ import 'api.dart';
 import 'data_view.dart';
 
 class InputSpec {
-  const InputSpec(this.key, this.label, {this.number = false, this.optional = false});
+  const InputSpec(this.key, this.label, {this.number = false, this.optional = false,this.positive = false,this.decimal = false,this.units = false});
   final String key, label;
-  final bool number, optional;
+  final bool number, optional,positive,decimal,units;
   String? validate(String value) {
     if (value.trim().isEmpty) return optional ? null : 'Wajib diisi.';
+    if(units && !const {'g','ml','pcs'}.contains(value.trim())) return 'Gunakan g, ml, atau pcs.';
+    if(decimal){
+      final n=num.tryParse(value.trim().replaceAll(',','.'));
+      if(n==null || !n.isFinite || n<=0) return 'Masukkan jumlah lebih dari nol.';
+    }
+    if(positive && (int.tryParse(value.trim())??0)<=0) return 'Nilai harus lebih dari nol.';
     if (number && (int.tryParse(value.trim()) ?? -1) < 0) return 'Gunakan bilangan bulat positif atau nol.';
     return null;
   }
@@ -83,6 +89,7 @@ class _RecordEditorState extends State<RecordEditor> {
   final form = GlobalKey<FormState>();
   final values = <String,dynamic>{};
   bool busy = false, dirty = false;
+  late bool active=widget.item?['is_active']!=false;
   String? error;
   Future<bool> confirm(String message) async => await showDialog<bool>(context:context,builder:(ctx) =>
     AlertDialog(content:Text(message),actions:[
@@ -96,6 +103,7 @@ class _RecordEditorState extends State<RecordEditor> {
     } else {
       if (!form.currentState!.validate()) return;
       form.currentState!.save();
+      if(widget.path=='products') values['is_active']=active;
     }
     if (!mounted) return;
     setState(() {busy=true;error=null;});
@@ -121,15 +129,17 @@ class _RecordEditorState extends State<RecordEditor> {
         enabled:!busy, initialValue:widget.item?[f.key]?.toString(), decoration:InputDecoration(labelText:f.label),
         keyboardType:f.number ? TextInputType.number : TextInputType.text, validator:(v)=>f.validate(v??''),
         onChanged:(_){if(!dirty) setState(()=>dirty=true);},
-        onSaved:(v){final raw=(v??'').trim();values[f.key]=raw.isEmpty ? null : f.number ? int.parse(raw) : raw;})),
+        onSaved:(v){final raw=(v??'').trim();values[f.key]=raw.isEmpty ? null : f.number ? int.parse(raw) : f.decimal ? num.parse(raw.replaceAll(',','.')) : raw;})),
+      if(widget.path=='products') SwitchListTile(title:const Text('Produk aktif'),value:active,onChanged:busy?null:(v)=>setState((){active=v;dirty=true;})),
       if(error!=null) Text(error!),
       FilledButton(onPressed:busy ? null : save,child:Text(busy ? 'Memproses…' : 'Simpan')),
       if(widget.item!=null) TextButton(onPressed:busy ? null : ()=>save(delete:true),child:const Text('Hapus')),
     ])))));
 }
 
-const productFields = [InputSpec('name','Nama produk'),InputSpec('selling_price','Harga jual (Rp)',number:true),
+const productFields = [InputSpec('name','Nama produk'),InputSpec('selling_price','Harga jual (Rp)',number:true,positive:true),InputSpec('size_ml','Volume (ml)',number:true,positive:true,optional:true),
   InputSpec('sku','SKU',optional:true)];
+
 
 
 

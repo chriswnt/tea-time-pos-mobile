@@ -1,4 +1,5 @@
-﻿import 'costing.dart';
+﻿import 'product_detail.dart';
+import 'costing.dart';
 import 'finance.dart';
 import 'sales.dart';
 import 'pos.dart';
@@ -39,7 +40,7 @@ class _WorkspaceState extends State<Workspace> {
       if (staff.cashier && staff.can('sales.checkout'))
         ('Kasir', Icons.point_of_sale, ChangeNotifierProvider(create:(_)=>Cart(),child:Catalog(api,staff.data))),
       if (staff.role=='owner' && staff.can('products.read'))
-        ('Produk', Icons.inventory_2_outlined, Records(api,'products',productFields,write:staff.role=='owner' && staff.can('products.write'),detail:staff.finance && staff.can('recipes.read') ? (row)=>Recipes(api,row,write:staff.role=='owner' && staff.can('recipes.write')) : null)),
+        ('Produk', Icons.inventory_2_outlined, Records(api,'products',productFields,write:staff.role=='owner' && staff.can('products.write'),detail:(row)=>ProductDetail(api,row['id'].toString(),edit:staff.can('products.write'),recipes:staff.can('recipes.read'),editRecipe:staff.can('recipes.write')))),
       if (staff.role!='owner' && staff.can('sales.read')) ('Riwayat',Icons.receipt_long,history),
       if (staff.finance && financePages(api,staff.can).isNotEmpty)
         ('Keuangan', Icons.account_balance_wallet_outlined, ModuleMenu(financePages(api,staff.can))),
@@ -50,6 +51,7 @@ class _WorkspaceState extends State<Workspace> {
         ListTile(title:const Text('Panduan kasir'),onTap:()=>showDialog(context:context,builder:(ctx)=>AlertDialog(title:const Text('Panduan kasir'),content:const Text('Pilih produk di Kasir, periksa jumlah di Keranjang, lalu konfirmasi pembayaran. Jika respons terputus, buka Periksa pembayaran tertunda dan ulangi transaksi yang sama.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))]))),
         if(staff.finance && staff.can('ingredients.read')) ListTile(title:const Text('Bahan baku'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Bahan baku')),body:Records(api,'ingredients',ingredientFields,write:staff.role=='owner' && staff.can('ingredients.write')))))),
         if(staff.role=='owner' && staff.can('recipes.read')) ListTile(title:const Text('Simulasi harga'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Simulasi harga')),body:const Pricing())))),
+        if(staff.role=='owner' && staff.can('settings.read')) ListTile(title:const Text('Pengaturan bisnis'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SettingsView(api)))),
         widget.logout,
       ])),
     ];
@@ -61,6 +63,7 @@ class _WorkspaceState extends State<Workspace> {
         destinations: pages.map((p) => NavigationDestination(icon: Icon(p.$2), label: p.$1)).toList()));
   }
 }
+
 
 
 

@@ -25,6 +25,7 @@ class DevelopmentApi extends BusinessApi {
     if(path.startsWith('products/')) {
       final index=products.indexWhere((p)=>p['id']==path.split('/').last);
       if(index<0) throw const ApiError(404,'NOT_FOUND');
+      if(method=='GET') return Json.of(products[index]);
       if(method=='PATCH' && body!=null){products[index].addAll(body);changes.value++;return Json.of(products[index]);}
       if(method=='DELETE'){products.removeAt(index);changes.value++;return null;}
     }
@@ -48,5 +49,6 @@ class _DevelopmentHomeState extends State<DevelopmentHome> {
     }),const Text('Pembayaran dinonaktifkan dalam demo.'))),
   ]);
 }
+
 
 

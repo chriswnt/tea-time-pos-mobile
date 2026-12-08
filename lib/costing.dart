@@ -3,8 +3,8 @@ import 'api.dart';
 import 'data_view.dart';
 import 'records.dart';
 
-const ingredientFields=[InputSpec('name','Nama bahan'),InputSpec('base_unit','Satuan dasar'),
-  InputSpec('purchase_price','Harga beli (Rp)',number:true),InputSpec('purchase_quantity','Jumlah pembelian')];
+const ingredientFields=[InputSpec('name','Nama bahan'),InputSpec('base_unit','Satuan dasar (g/ml/pcs)',units:true),
+  InputSpec('purchase_price','Harga beli (Rp)',number:true),InputSpec('purchase_quantity','Isi dalam satuan dasar',decimal:true)];
 
 class Recipes extends StatefulWidget {
   const Recipes(this.api,this.product,{super.key,required this.write});
@@ -112,4 +112,5 @@ class _PricingState extends State<Pricing>{
     ]);
   }
 }
+
 
