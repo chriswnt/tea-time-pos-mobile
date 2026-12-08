@@ -1,4 +1,5 @@
-﻿import 'production.dart';
+﻿import 'inventory.dart';
+import 'production.dart';
 import 'purchases.dart';
 import 'package:flutter/material.dart';
 
@@ -27,12 +28,12 @@ Map<String, WidgetBuilder> operationPages(
     }
   }
 
-  register('inventory', 'inventory.read', 'Persediaan', 'inventory', const [
-    InputSpec('name', 'Barang'),
-    InputSpec('balance', 'Saldo'),
-    InputSpec('unit', 'Satuan'),
-    InputSpec('tracking_status', 'Pelacakan'),
-  ]);
+  if(enabled.contains('inventory') && can('inventory.read')){
+    pages['Persediaan']=(_)=>Records(api,'inventory',const [
+      InputSpec('name','Barang'),InputSpec('balance','Saldo'),InputSpec('unit','Satuan'),InputSpec('tracking_status','Pelacakan'),
+    ],write:false,detail:profile['role']=='owner' && profile['inventory_adjustment_mode']=='physical_count' && can('inventory.adjust')
+      ?(row)=>StockCount(api,row):null);
+  }
   register(
     'inventory',
     'inventory.read',
@@ -81,5 +82,6 @@ Map<String, WidgetBuilder> operationPages(
   }
   return pages;
 }
+
 
 
