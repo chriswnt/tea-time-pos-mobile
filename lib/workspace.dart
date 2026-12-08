@@ -1,3 +1,4 @@
+﻿import 'records.dart';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'data_view.dart';
@@ -29,6 +30,8 @@ class _WorkspaceState extends State<Workspace> {
     final pages = <(String, IconData, Widget)>[
       if (staff.finance && staff.can('dashboard.read'))
         ('Beranda', Icons.home_outlined, Overview(api,'dashboard')),
+      if (staff.can('products.read'))
+        ('Produk', Icons.inventory_2_outlined, Records(api,'products',productFields,write:staff.role=='owner' && staff.can('products.write'))),
       ('Profil', Icons.person_outline, ListView(padding: const EdgeInsets.all(16), children: [
         Text('${staff.data['name'] ?? 'Pengguna'}', style: Theme.of(context).textTheme.titleLarge),
         Text(staff.role), widget.logout,
@@ -42,3 +45,4 @@ class _WorkspaceState extends State<Workspace> {
         destinations: pages.map((p) => NavigationDestination(icon: Icon(p.$2), label: p.$1)).toList()));
   }
 }
+
