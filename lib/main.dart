@@ -1,3 +1,5 @@
+﻿import 'development.dart';
+import 'package:flutter/foundation.dart';
 import 'config.dart';
 import 'session.dart';
 import 'session_store.dart';
@@ -8,7 +10,7 @@ import 'package:flutter/material.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final config = AppConfig.read();
-  if (config != null) {
+  if (config != null && !developmentPreview) {
     await Supabase.initialize(
       url: config.auth.toString(),
       publishableKey: config.publicKey,
@@ -48,7 +50,7 @@ class TeaTimeApp extends StatelessWidget {
           border: OutlineInputBorder(),
         ),
       ),
-      home: config == null ? const BootstrapScreen() : SessionGate(config!),
+      home: developmentPreview ? const DevelopmentHome() : config == null ? const BootstrapScreen() : SessionGate(config!),
     );
   }
 }
@@ -94,3 +96,5 @@ class BootstrapScreen extends StatelessWidget {
     );
   }
 }
+
+const developmentPreview = kDebugMode && bool.fromEnvironment('DEV_MOCK');

@@ -16,10 +16,10 @@ class SessionGate extends StatelessWidget {
       builder: (context, _) {
         final session = auth.currentSession;
         if (session == null) return const LoginScreen();
-        return ProfileGate(
+        return Navigator(key: ValueKey(session.user.id), onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => ProfileGate(
           key: ValueKey(session.user.id),
-          api: BusinessApi(config, () => auth.currentSession?.accessToken),
-        );
+          api: BusinessApi(config, () => auth.currentSession?.user.id == session.user.id ? auth.currentSession?.accessToken : null),
+        )));
       },
     );
   }
@@ -202,4 +202,6 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 }
+
+
 
