@@ -1,8 +1,9 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'config.dart';
+
 import 'package:flutter/foundation.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -75,7 +76,7 @@ class BusinessApi {
         if (e.status != 401 || refreshSession == null) rethrow;
         await refreshSession!();
         token = accessToken();
-        if (token == null) throw const ApiError(401,'NO_SESSION');
+        if (token == null) throw const ApiError(401, 'NO_SESSION');
         result = await send().timeout(const Duration(seconds: 20));
       }
       if (method != 'GET') changes.value++;
@@ -89,4 +90,3 @@ class BusinessApi {
     }
   }
 }
-

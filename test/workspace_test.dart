@@ -4,9 +4,12 @@ import 'package:teatime_apk_ui/workspace.dart';
 
 void main() {
   test('Akses finansial membutuhkan role sah dan izin eksplisit', () {
-    final cashier = Staff({'role': 'cashier', 'permissions':['dashboard.read']});
+    final cashier = Staff({
+      'role': 'cashier',
+      'permissions': ['dashboard.read'],
+    });
     expect(cashier.finance, isFalse);
-    expect(Staff({'role':'owner'}).can('dashboard.read'), isFalse);
+    expect(Staff({'role': 'owner'}).can('dashboard.read'), isFalse);
   });
   test('Nominal kosong berbeda dengan nol', () {
     expect(rupiah(null), 'Belum dikonfigurasi');

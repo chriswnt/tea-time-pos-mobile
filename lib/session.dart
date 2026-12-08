@@ -1,4 +1,5 @@
-﻿import 'workspace.dart';
+import 'workspace.dart';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,7 +19,15 @@ class SessionGate extends StatelessWidget {
         if (session == null) return const LoginScreen();
         return ProfileGate(
           key: ValueKey(session.user.id),
-          api: BusinessApi(config, () => auth.currentSession?.user.id == session.user.id ? auth.currentSession?.accessToken : null, refreshSession: () async { await auth.refreshSession(); }),
+          api: BusinessApi(
+            config,
+            () => auth.currentSession?.user.id == session.user.id
+                ? auth.currentSession?.accessToken
+                : null,
+            refreshSession: () async {
+              await auth.refreshSession();
+            },
+          ),
         );
       },
     );
@@ -33,13 +42,33 @@ class ProfileGate extends StatefulWidget {
 }
 
 class _ProfileGateState extends State<ProfileGate> {
-  void recheck() { if(mounted) setState((){profile=widget.api.request('GET','me');}); }
+  void recheck() {
+    if (mounted) {
+      setState(() {
+        profile = widget.api.request('GET', 'me');
+      });
+    }
+  }
+
   @override
-  void initState(){super.initState();widget.api.accessDenied.addListener(recheck);}
+  void initState() {
+    super.initState();
+    widget.api.accessDenied.addListener(recheck);
+  }
+
   @override
-  void didUpdateWidget(ProfileGate old){super.didUpdateWidget(old);old.api.accessDenied.removeListener(recheck);widget.api.accessDenied.addListener(recheck);}
+  void didUpdateWidget(ProfileGate old) {
+    super.didUpdateWidget(old);
+    old.api.accessDenied.removeListener(recheck);
+    widget.api.accessDenied.addListener(recheck);
+  }
+
   @override
-  void dispose(){widget.api.accessDenied.removeListener(recheck);super.dispose();}
+  void dispose() {
+    widget.api.accessDenied.removeListener(recheck);
+    super.dispose();
+  }
+
   late Future<dynamic> profile = widget.api.request('GET', 'me');
   @override
   Widget build(BuildContext context) => FutureBuilder(
@@ -57,8 +86,7 @@ class _ProfileGateState extends State<ProfileGate> {
               children: [
                 const Text('Profil belum dapat diverifikasi.'),
                 TextButton(
-                  onPressed: () =>
-                      recheck(),
+                  onPressed: () => recheck(),
                   child: const Text('Coba lagi'),
                 ),
                 const LogoutButton(),
@@ -67,7 +95,13 @@ class _ProfileGateState extends State<ProfileGate> {
           ),
         );
       }
-      return Navigator(key: ObjectKey(data),onGenerateRoute: (_)=>MaterialPageRoute(builder:(_)=>Workspace(widget.api,Staff(data),const LogoutButton())));
+      return Navigator(
+        key: ObjectKey(data),
+        onGenerateRoute: (_) => MaterialPageRoute(
+          builder: (_) =>
+              Workspace(widget.api, Staff(data), const LogoutButton()),
+        ),
+      );
     },
   );
 }
@@ -209,10 +243,3 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 }
-
-
-
-
-
-
-
