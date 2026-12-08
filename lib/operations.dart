@@ -1,3 +1,4 @@
+﻿import 'purchases.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -44,12 +45,12 @@ Map<String, WidgetBuilder> operationPages(
       InputSpec('source_reference', 'Referensi'),
     ],
   );
-  register('purchases', 'purchases.read', 'Pembelian', 'purchases', const [
-    InputSpec('supplier', 'Pemasok'),
-    InputSpec('receipt_status', 'Penerimaan'),
-    InputSpec('payment_status', 'Pembayaran'),
-    InputSpec('total', 'Total (Rp)'),
-  ]);
+  if(enabled.contains('purchases') && can('purchases.read')){
+    pages['Pembelian']=(_)=>Records(api,'purchases',const [
+      InputSpec('supplier','Pemasok'),InputSpec('receipt_status','Penerimaan'),InputSpec('payment_status','Pembayaran'),InputSpec('total','Total (Rp)'),
+    ],write:false,detail:(r)=>PurchaseDetail(api,r['id'].toString(),write:can('purchases.write')));
+    if(can('purchases.write')) pages['Buat pembelian']=(_)=>PurchaseDraft(api);
+  }
   if (profile['role'] == 'owner') {
     register('production', 'production.read', 'Produksi', 'production', const [
       InputSpec('batch_number', 'Nomor batch'),
@@ -81,3 +82,4 @@ Map<String, WidgetBuilder> operationPages(
   }
   return pages;
 }
+
