@@ -1,4 +1,5 @@
-﻿import 'purchases.dart';
+﻿import 'production.dart';
+import 'purchases.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -51,13 +52,11 @@ Map<String, WidgetBuilder> operationPages(
     ],write:false,detail:(r)=>PurchaseDetail(api,r['id'].toString(),write:can('purchases.write')));
     if(can('purchases.write')) pages['Buat pembelian']=(_)=>PurchaseDraft(api);
   }
-  if (profile['role'] == 'owner') {
-    register('production', 'production.read', 'Produksi', 'production', const [
-      InputSpec('batch_number', 'Nomor batch'),
-      InputSpec('product_name', 'Produk'),
-      InputSpec('status', 'Status'),
-      InputSpec('good_qty', 'Hasil layak jual'),
-    ]);
+  if(profile['role']=='owner' && enabled.contains('production') && can('production.read')){
+    pages['Produksi']=(_)=>Records(api,'production',const [
+      InputSpec('batch_number','Nomor batch'),InputSpec('product_name','Produk'),InputSpec('status','Status'),InputSpec('good_qty','Hasil layak jual'),
+    ],write:false,detail:(row)=>BatchDetail(api,row,post:can('production.post')));
+    if(can('production.write')) pages['Buat draf produksi']=(_)=>ProductionForm(api);
   }
   register('capital', 'capital.read', 'Setoran modal', 'capital', const [
     InputSpec('member_name', 'Anggota'),
@@ -82,4 +81,5 @@ Map<String, WidgetBuilder> operationPages(
   }
   return pages;
 }
+
 
