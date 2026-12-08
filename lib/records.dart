@@ -15,7 +15,9 @@ class InputSpec {
     this.positive = false,
     this.decimal = false,
     this.units = false,
+    this.options,
   });
+  final Map<String,String>? options;
   final String key, label;
   final bool number, optional, positive, decimal, units;
   String? validate(String value) {
@@ -307,7 +309,13 @@ class _RecordEditorState extends State<RecordEditor> {
               for (final f in widget.fields)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: TextFormField(
+                  child: f.options!=null ? DropdownButtonFormField<String>(
+                    initialValue:f.options!.containsKey(widget.item?[f.key]) ? widget.item![f.key].toString() : null,
+                    decoration:InputDecoration(labelText:f.label,helperText:f.options!.isEmpty?'Belum dikonfigurasi':null),
+                    isExpanded:true,items:[for(final e in f.options!.entries) DropdownMenuItem(value:e.key,child:Text(e.value))],
+                    validator:(v)=>f.validate(v??''),onSaved:(v)=>values[f.key]=v,
+                    onChanged:busy?null:(_)=>setState(()=>dirty=true),
+                  ) : TextFormField(
                     enabled: !busy,
                     initialValue: widget.item?[f.key]?.toString(),
                     decoration: InputDecoration(labelText: f.label),

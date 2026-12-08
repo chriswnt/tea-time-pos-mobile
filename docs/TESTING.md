@@ -11,6 +11,7 @@ Pengujian berjalan pada host Windows menggunakan flutter_test, transport HTTP lo
 | Batas stok, qty nol, subtotal dan diskon per botol | cart_test, checkout_test |
 | Pemulihan intent dari penyimpanan, timeout, replay dengan payload dan kunci sama | recovery_test |
 | Nota dari snapshot server uji, jam kosong dan perlindungan void | sale_test |
+| Pembalikan pengeluaran memerlukan alasan dan menampilkan status terbaru | expense_detail_test |
 | Laporan arus kas membaca agregat API dan menandai saldo kosong | financial_report_test |
 | Filter metode pembayaran di riwayat dan reset query | filter_test |
 | Edit resep tersimpan mempertahankan versi dan komposisi | recipe_test |
@@ -26,7 +27,8 @@ Backend staging, OpenAPI final, akun uji, perangkat Android yang terhubung, dan 
 
 ## Pekerjaan tersisa
 
-Pencocokan field/permission terhadap API, kategori pengeluaran dari master, pembalikan pengeluaran terposting dan validasi lintas modul masih perlu dituntaskan. Mutasi produksi/pembelian/persediaan/modal, validasi agregat laporan P1, unggahan lampiran, ekspor, administrasi pengguna dan rekonsiliasi P2 belum dirilis. UAT pemilik dan kasir serta signing distribusi masih terbuka.
+Pencocokan field/permission terhadap API, konfirmasi sumber kategori pengeluaran dan validasi lintas modul masih perlu dituntaskan. Mutasi produksi/pembelian/persediaan/modal, validasi agregat laporan P1, unggahan lampiran, ekspor, administrasi pengguna dan rekonsiliasi P2 belum dirilis. UAT pemilik dan kasir serta signing distribusi masih terbuka.
+
 
 
 

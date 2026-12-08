@@ -86,11 +86,11 @@ class _WorkspaceState extends State<Workspace> {
         ),
       if (staff.role != 'owner' && staff.can('sales.read'))
         ('Riwayat', Icons.receipt_long, history),
-      if (staff.finance && financePages(api, staff.can, staff.data['features'] is List ? staff.data['features'] : const []).isNotEmpty)
+      if (staff.finance && financePages(api, staff.can, staff.data['features'] is List ? staff.data['features'] : const [],staff.data).isNotEmpty)
         (
           'Keuangan',
           Icons.account_balance_wallet_outlined,
-          ModuleMenu(financePages(api, staff.can, staff.data['features'] is List ? staff.data['features'] : const [])),
+          ModuleMenu(financePages(api, staff.can, staff.data['features'] is List ? staff.data['features'] : const [],staff.data)),
         ),
       (
         staff.role == 'owner' ? 'Lainnya' : 'Profil',
@@ -219,4 +219,5 @@ class _WorkspaceState extends State<Workspace> {
     );
   }
 }
+
 

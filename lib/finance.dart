@@ -1,3 +1,4 @@
+﻿import 'expense_detail.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -51,7 +52,7 @@ class ModuleMenu extends StatelessWidget {
 Map<String, WidgetBuilder> financePages(
   BusinessApi api,
   bool Function(String) can,
-  List features,
+  List features, Json profile,
 ) => {
   if(features.contains('financial_reports') && can('reports.profit_loss'))
     'Laba rugi':(_)=>FinancialReport(api,'reports/profit-loss',const {
@@ -69,14 +70,20 @@ Map<String, WidgetBuilder> financePages(
     'Pengeluaran': (_) => Records(
       api,
       'expenses',
-      const [
-        InputSpec('description', 'Keterangan'),
+      [
+        const InputSpec('description', 'Keterangan'),
         ExpenseAmount(),
         BusinessDate(),
-        InputSpec('category_id', 'ID kategori'),
+        InputSpec('category_id','Kategori operasional',options:{
+          if(profile['expense_categories'] is List)
+            for(final c in (profile['expense_categories'] as List).whereType<Json>())
+              if(c['id'] is String && c['name'] is String && c['type']!='INVENTORY' && c['type']!='ASSET') c['id']:c['name'],
+        }),
         InputSpec('notes', 'Catatan', optional: true),
       ],
       write: can('expenses.write'),
+      detail:(row)=>ExpenseDetail(api,row['id'].toString(),reverse:can('expenses.reverse')),
       editable: (row) => row['status'] == 'DRAFT',
     ),
 };
+
