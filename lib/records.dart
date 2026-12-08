@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'list_filters.dart';
 
 import 'package:flutter/material.dart';
 
@@ -59,6 +60,7 @@ class Records extends StatefulWidget {
 }
 
 class _RecordsState extends State<Records> {
+  Map<String,String> filters = {};
   String q = '';
   Timer? timer;
   int version = 0, page = 1;
@@ -100,6 +102,13 @@ class _RecordsState extends State<Records> {
           },
         ),
       ),
+      if (const {'sales','expenses','products'}.contains(widget.path))
+        TextButton.icon(icon:const Icon(Icons.filter_list),label:Text(filters.isEmpty?'Filter':'Filter (${filters.length})'),
+          onPressed:()async{
+            final next=await showModalBottomSheet<Map<String,String>>(context:context,isScrollControlled:true,
+              builder:(_)=>ListFilters(widget.path,filters));
+            if(mounted && next!=null) setState((){filters=next;page=1;version++;});
+          }),
       if (widget.write)
         Align(
           alignment: Alignment.centerRight,
@@ -116,7 +125,7 @@ class _RecordsState extends State<Records> {
           load: () => widget.api.request(
             'GET',
             widget.path,
-            query: {'q': q, 'page': '$page', 'limit': '20'},
+            query: {'q': q, 'page': '$page', 'limit': '20', ...filters},
           ),
           builder: (data, refresh) {
             if (data is! List) {
