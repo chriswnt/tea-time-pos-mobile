@@ -1,3 +1,4 @@
+﻿import 'sales.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -82,12 +83,13 @@ class _CheckoutState extends State<Checkout> {
         if(posted!=null) ...[
           Text('Nomor transaksi: ${posted!['invoice']??posted!['id']}'),
           ListTile(title:const Text('Total final'),subtitle:Text(rupiah(posted!['net_total']))),
+          OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SaleDetail(widget.api,posted!['id']))),child:const Text('Lihat nota')),
           FilledButton(onPressed:()=>Navigator.pop(context),child:const Text('Selesai')),
         ] else if(loading) ...[
           if(error==null) const LinearProgressIndicator() else TextButton(onPressed:restore,child:Text(error!)),
         ] else ...[
           if(intent==null) ...[
-            if(rate>0) CheckboxListTile(title:Text('Diskon KTM · ${rupiah(rate)} per botol'),value:ktm,onChanged:busy?null:(v)=>setState(()=>ktm=v==true)),
+            if(rate>0) CheckboxListTile(title:Text('Diskon KTM Â· ${rupiah(rate)} per botol'),value:ktm,onChanged:busy?null:(v)=>setState(()=>ktm=v==true)),
             ListTile(title:const Text('Total sementara'),subtitle:Text(rupiah(total))),
             if(methods.isEmpty) const Text('Metode pembayaran belum dikonfigurasi.'),
             for(final m in methods) ListTile(selected:m==method,title:Text(m=='CASH'?'Tunai':m),
@@ -99,11 +101,12 @@ class _CheckoutState extends State<Checkout> {
               if(received!=null && received!>=total) Text('Kembalian: ${rupiah(received!-total)}'),
             ] else if(method!=null) CheckboxListTile(title:const Text('Pembayaran sudah diterima'),value:confirmed,
               onChanged:busy?null:(v)=>setState(()=>confirmed=v==true)),
-          ] else Text('Transaksi menunggu konfirmasi · ${rupiah(intent!['body']['expected_total'])}'),
+          ] else Text('Transaksi menunggu konfirmasi Â· ${rupiah(intent!['body']['expected_total'])}'),
           if(error!=null) Text(error!),
           FilledButton(onPressed:busy || (!valid && intent==null) ? null : submit,
-            child:Text(busy?'Memproses…':intent==null?'Konfirmasi pembayaran':'Ulangi transaksi yang sama')),
+            child:Text(busy?'Memprosesâ€¦':intent==null?'Konfirmasi pembayaran':'Ulangi transaksi yang sama')),
         ]
       ]))));
   }
 }
+
