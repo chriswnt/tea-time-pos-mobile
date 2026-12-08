@@ -1,3 +1,4 @@
+﻿import 'workspace.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -59,18 +60,7 @@ class _ProfileGateState extends State<ProfileGate> {
           ),
         );
       }
-      return Scaffold(
-        appBar: AppBar(title: const Text('Profil')),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(data['name']?.toString() ?? 'Pengguna'),
-              const LogoutButton(),
-            ],
-          ),
-        ),
-      );
+      return Workspace(widget.api, Staff(data), const LogoutButton());
     },
   );
 }
@@ -196,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 20),
                     FilledButton(
                       onPressed: busy ? null : submit,
-                      child: Text(busy ? 'Memprosesâ€¦' : 'Masuk'),
+                      child: Text(busy ? 'MemprosesÃ¢â‚¬Â¦' : 'Masuk'),
                     ),
                     const Text(
                       'Aplikasi internal Tea Time',
@@ -212,3 +202,4 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 }
+

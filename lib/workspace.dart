@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+import 'api.dart';
+import 'data_view.dart';
+
+class Staff {
+  Staff(this.data);
+  final Json data;
+  String get role => '${data['role']}'.toLowerCase();
+  bool can(String permission) => data['permissions'] is List &&
+    (data['permissions'] as List).contains(permission);
+  bool get finance => role == 'owner' || role == 'finance';
+  bool get cashier => role == 'cashier' || role == 'kasir' || role == 'owner';
+}
+
+class Workspace extends StatefulWidget {
+  const Workspace(this.api, this.staff, this.logout, {super.key});
+  final BusinessApi api;
+  final Staff staff;
+  final Widget logout;
+  @override
+  State<Workspace> createState() => _WorkspaceState();
+}
+
+class _WorkspaceState extends State<Workspace> {
+  int tab = 0;
+  @override
+  Widget build(BuildContext context) {
+    final staff = widget.staff, api = widget.api;
+    final pages = <(String, IconData, Widget)>[
+      if (staff.finance && staff.can('dashboard.read'))
+        ('Beranda', Icons.home_outlined, Overview(api,'dashboard')),
+      ('Profil', Icons.person_outline, ListView(padding: const EdgeInsets.all(16), children: [
+        Text('${staff.data['name'] ?? 'Pengguna'}', style: Theme.of(context).textTheme.titleLarge),
+        Text(staff.role), widget.logout,
+      ])),
+    ];
+    final index = tab.clamp(0, pages.length-1);
+    return Scaffold(appBar: AppBar(title: Text(pages[index].$1)), body: SafeArea(child: IndexedStack(
+      index: index, children: pages.map((p) => p.$3).toList())),
+      bottomNavigationBar: pages.length < 2 ? null : NavigationBar(selectedIndex: index,
+        onDestinationSelected: (v) => setState(() => tab = v),
+        destinations: pages.map((p) => NavigationDestination(icon: Icon(p.$2), label: p.$1)).toList()));
+  }
+}
