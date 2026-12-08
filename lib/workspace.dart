@@ -1,4 +1,4 @@
-import 'operations.dart';
+﻿import 'operations.dart';
 import 'product_detail.dart';
 import 'costing.dart';
 import 'finance.dart';
@@ -86,11 +86,11 @@ class _WorkspaceState extends State<Workspace> {
         ),
       if (staff.role != 'owner' && staff.can('sales.read'))
         ('Riwayat', Icons.receipt_long, history),
-      if (staff.finance && financePages(api, staff.can).isNotEmpty)
+      if (staff.finance && financePages(api, staff.can, staff.data['features'] is List ? staff.data['features'] : const []).isNotEmpty)
         (
           'Keuangan',
           Icons.account_balance_wallet_outlined,
-          ModuleMenu(financePages(api, staff.can)),
+          ModuleMenu(financePages(api, staff.can, staff.data['features'] is List ? staff.data['features'] : const [])),
         ),
       (
         staff.role == 'owner' ? 'Lainnya' : 'Profil',
@@ -219,3 +219,4 @@ class _WorkspaceState extends State<Workspace> {
     );
   }
 }
+

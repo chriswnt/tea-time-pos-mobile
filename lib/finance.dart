@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'data_view.dart';
+import 'financial_report.dart';
 import 'records.dart';
 
 class ExpenseAmount extends InputSpec {
@@ -50,7 +51,18 @@ class ModuleMenu extends StatelessWidget {
 Map<String, WidgetBuilder> financePages(
   BusinessApi api,
   bool Function(String) can,
+  List features,
 ) => {
+  if(features.contains('financial_reports') && can('reports.profit_loss'))
+    'Laba rugi':(_)=>FinancialReport(api,'reports/profit-loss',const {
+      'net_sales':'Penjualan bersih','cost_of_goods_sold':'HPP penjualan','gross_profit':'Laba kotor',
+      'operating_expenses':'Beban operasional','net_profit':'Laba bersih sederhana'}),
+  if(features.contains('financial_reports') && can('reports.cash_flow'))
+    'Arus kas':(_)=>FinancialReport(api,'reports/cash-flow',const {
+      'opening_balance':'Saldo awal','cash_in':'Kas masuk','cash_out':'Kas keluar','closing_balance':'Saldo akhir'}),
+  if(features.contains('capital') && can('reports.capital'))
+    'Laporan modal':(_)=>FinancialReport(api,'reports/capital',const {
+      'contributions':'Setoran anggota','withdrawals':'Penarikan','closing_capital':'Modal akhir'}),
   if (can('reports.sales'))
     'Laporan penjualan': (_) => Overview(api, 'reports/sales'),
   if (can('expenses.read'))
