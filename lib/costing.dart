@@ -103,6 +103,12 @@ class _RecipesState extends State<Recipes> {
                 subtitle: Text(
                   '${rupiah(row['unit_cost'])} · ${row['effective_date'] ?? 'Tanggal belum tersedia'}',
                 ),
+                trailing: widget.write && row['status'] == 'DRAFT' && row['id'] is String && row['items'] is List
+                    ? IconButton(tooltip: 'Ubah draf', icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => RecipeDraft(widget.api, 'recipes/${Uri.encodeComponent(row['id'])}', draft: row),
+                        )))
+                    : null,
                 onTap: widget.write && row['status'] == 'DRAFT'
                     ? () => action(row, refresh)
                     : null,
@@ -114,7 +120,8 @@ class _RecipesState extends State<Recipes> {
 }
 
 class RecipeDraft extends StatefulWidget {
-  const RecipeDraft(this.api, this.path, {super.key});
+  const RecipeDraft(this.api, this.path, {super.key, this.draft});
+  final Json? draft;
   final BusinessApi api;
   final String path;
   @override
@@ -128,16 +135,25 @@ class _RecipeDraftState extends State<RecipeDraft> {
   bool busy = false;
   String? error;
   @override
+  void initState() {
+    super.initState();
+    final draft = widget.draft;
+    if (draft != null) {
+      yieldQty = draft['yield_qty'] as num?;
+      items.addAll((draft['items'] as List).whereType<Json>().map(Json.of));
+    }
+  }
+  @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Draf resep')),
     body: DataView(
-      api: widget.api,
       load: () =>
           widget.api.request('GET', 'ingredients', query: {'limit': '100'}),
       builder: (data, refresh) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          TextField(
+          TextFormField(
+            initialValue: yieldQty?.toString(),
             decoration: const InputDecoration(labelText: 'Hasil batch (botol)'),
             keyboardType: TextInputType.number,
             onChanged: (s) => setState(() => yieldQty = int.tryParse(s)),
@@ -201,9 +217,10 @@ class _RecipeDraftState extends State<RecipeDraft> {
                     setState(() => busy = true);
                     try {
                       await widget.api.request(
-                        'POST',
+                        widget.draft == null ? 'POST' : 'PATCH',
                         widget.path,
                         body: {
+                          if (widget.draft?['version'] != null) 'version': widget.draft!['version'],
                           'yield_qty': yieldQty,
                           'items': [
                             for (final row in items)

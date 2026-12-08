@@ -1,4 +1,4 @@
-# Hasil dan batas pengujian
+﻿# Hasil dan batas pengujian
 
 Pengujian berjalan pada host Windows menggunakan flutter_test, transport HTTP loopback, penyimpanan aman tiruan, dan data sintetis. Perubahan setiap tahap melewati Flutter analyze dan Flutter test sebelum commit dan push. SHA main di remote diperiksa sebelum tahap berikutnya.
 
@@ -11,6 +11,7 @@ Pengujian berjalan pada host Windows menggunakan flutter_test, transport HTTP lo
 | Batas stok, qty nol, subtotal dan diskon per botol | cart_test, checkout_test |
 | Pemulihan intent dari penyimpanan, timeout, replay dengan payload dan kunci sama | recovery_test |
 | Nota dari snapshot server uji, jam kosong dan perlindungan void | sale_test |
+| Edit resep tersimpan mempertahankan versi dan komposisi | recipe_test |
 | Tanggal pengeluaran, nominal, kontribusi negatif, tren dengan nilai kosong | finance_test, pricing_test, report_sections_test |
 | Alur katalog hingga keranjang pada 320, 360, 390, 640 dp dengan teks 200% | layout_test |
 | Format rupiah dan pembatasan peran | workspace_test |
@@ -23,4 +24,5 @@ Backend staging, OpenAPI final, akun uji, perangkat Android yang terhubung, dan 
 
 ## Pekerjaan tersisa
 
-Pencocokan field/permission terhadap API, filter riwayat lanjutan, pengeditan draf resep tersimpan, kategori pengeluaran dari master, pembalikan pengeluaran terposting dan validasi lintas modul masih perlu dituntaskan. Mutasi produksi/pembelian/persediaan/modal, laporan P1 lengkap, unggahan lampiran, ekspor, administrasi pengguna dan rekonsiliasi P2 belum dirilis. UAT pemilik dan kasir serta signing distribusi masih terbuka.
+Pencocokan field/permission terhadap API, filter riwayat lanjutan, kategori pengeluaran dari master, pembalikan pengeluaran terposting dan validasi lintas modul masih perlu dituntaskan. Mutasi produksi/pembelian/persediaan/modal, laporan P1 lengkap, unggahan lampiran, ekspor, administrasi pengguna dan rekonsiliasi P2 belum dirilis. UAT pemilik dan kasir serta signing distribusi masih terbuka.
+
