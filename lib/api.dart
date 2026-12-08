@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'config.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -23,12 +24,17 @@ class BusinessApi {
   final AppConfig config;
   final String? Function() accessToken;
 
-  Future<dynamic> request(String method, String path, {
-    Map<String, String>? query, Json? body, String? intent,
+  Future<dynamic> request(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Json? body,
+    String? intent,
   }) async {
     final token = accessToken();
     if (token == null) throw const ApiError(401, 'NO_SESSION');
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
     Future<dynamic> send() async {
       final req = await client.openUrl(method, config.resource(path, query));
       req.followRedirects = false;
@@ -44,7 +50,10 @@ class BusinessApi {
       final decoded = raw.isEmpty ? null : jsonDecode(raw);
       if (res.statusCode < 200 || res.statusCode >= 300) {
         final error = decoded is Json ? decoded['error'] : null;
-        throw ApiError(res.statusCode, error is Json ? '${error['code']}' : 'HTTP_ERROR');
+        throw ApiError(
+          res.statusCode,
+          error is Json ? '${error['code']}' : 'HTTP_ERROR',
+        );
       }
       if (res.statusCode == 204) return null;
       if (decoded is! Json || !decoded.containsKey('data')) {
@@ -52,6 +61,7 @@ class BusinessApi {
       }
       return decoded['data'];
     }
+
     try {
       return await send().timeout(const Duration(seconds: 20));
     } on ApiError {

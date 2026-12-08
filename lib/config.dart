@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 
 class AppConfig {
   const AppConfig(this.api, this.auth, this.publicKey);
@@ -14,22 +14,36 @@ class AppConfig {
   }) {
     Uri? endpoint(String value, {required bool localAllowed}) {
       final uri = Uri.tryParse(value);
-      if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty ||
-          uri.hasQuery || uri.hasFragment) { return null; }
-      final local = debug && localAllowed && uri.scheme == 'http' &&
+      if (uri == null ||
+          uri.host.isEmpty ||
+          uri.userInfo.isNotEmpty ||
+          uri.hasQuery ||
+          uri.hasFragment) {
+        return null;
+      }
+      final local =
+          debug &&
+          localAllowed &&
+          uri.scheme == 'http' &&
           const {'localhost', '127.0.0.1', '10.0.2.2'}.contains(uri.host);
       return uri.scheme == 'https' || local ? uri : null;
     }
+
     final base = endpoint(api, localAllowed: true);
     final provider = endpoint(auth, localAllowed: false);
-    if (base == null || provider == null || key.trim().isEmpty ||
-        key.startsWith('sb_secret_')) { return null; }
+    if (base == null ||
+        provider == null ||
+        key.trim().isEmpty ||
+        key.startsWith('sb_secret_')) {
+      return null;
+    }
     return AppConfig(base, provider, key);
   }
 
   Uri resource(String path, [Map<String, String>? query]) {
-    return api.replace(path: '${api.path.replaceFirst(RegExp(r'/$'), '')}/$path',
-        queryParameters: query);
+    return api.replace(
+      path: '${api.path.replaceFirst(RegExp(r'/$'), '')}/$path',
+      queryParameters: query,
+    );
   }
 }
-

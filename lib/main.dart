@@ -1,10 +1,28 @@
-﻿import 'config.dart';
+import 'config.dart';
+import 'session.dart';
+import 'session_store.dart';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
 
-void main() => runApp(const TeaTimeApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final config = AppConfig.read();
+  if (config != null) {
+    await Supabase.initialize(
+      url: config.auth.toString(),
+      publishableKey: config.publicKey,
+      authOptions: FlutterAuthClientOptions(
+        localStorage: SessionStore(config.auth.host),
+      ),
+    );
+  }
+  runApp(TeaTimeApp(config: config));
+}
 
 class TeaTimeApp extends StatelessWidget {
-  const TeaTimeApp({super.key});
+  const TeaTimeApp({super.key, this.config});
+  final AppConfig? config;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +48,7 @@ class TeaTimeApp extends StatelessWidget {
           border: OutlineInputBorder(),
         ),
       ),
-      home: const BootstrapScreen(),
+      home: config == null ? const BootstrapScreen() : SessionGate(config!),
     );
   }
 }
@@ -59,7 +77,9 @@ class BootstrapScreen extends StatelessWidget {
                 const Text('Point of Sale'),
                 const SizedBox(height: 32),
                 Text(
-                  AppConfig.read() == null ? 'Layanan belum dikonfigurasi' : 'Konfigurasi layanan siap',
+                  AppConfig.read() == null
+                      ? 'Layanan belum dikonfigurasi'
+                      : 'Konfigurasi layanan siap',
                   textAlign: TextAlign.center,
                 ),
                 const Text(
@@ -74,4 +94,3 @@ class BootstrapScreen extends StatelessWidget {
     );
   }
 }
-
