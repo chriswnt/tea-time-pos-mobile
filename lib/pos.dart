@@ -63,7 +63,7 @@ class _CatalogState extends State<Catalog> {
       Padding(padding:const EdgeInsets.all(12),child:FilledButton(
         onPressed:cart.count==0?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ChangeNotifierProvider.value(
           value:cart,child:CartPage(api:widget.api,profile:widget.profile)))),
-        child:Text('Keranjang Â· ${cart.count} botol Â· ${rupiah(cart.subtotal)}'))),
+        child:Text('Keranjang · ${cart.count} botol · ${rupiah(cart.subtotal)}'))),
     ]);
   }
 }
@@ -100,4 +100,5 @@ class CartPage extends StatelessWidget {
     ])));
   }
 }
+
 

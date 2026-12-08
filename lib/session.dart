@@ -186,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 20),
                     FilledButton(
                       onPressed: busy ? null : submit,
-                      child: Text(busy ? 'MemprosesÃ¢â‚¬Â¦' : 'Masuk'),
+                      child: Text(busy ? 'Memproses…' : 'Masuk'),
                     ),
                     const Text(
                       'Aplikasi internal Tea Time',
@@ -202,6 +202,7 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 }
+
 
 
 

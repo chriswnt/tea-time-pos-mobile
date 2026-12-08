@@ -55,7 +55,7 @@ class _RecordsState extends State<Records> {
               final row = rows[i];
               return ListTile(title: Text('${row[widget.fields.first.key] ?? 'Tanpa nama'}'),
                 subtitle: Text(widget.fields.skip(1).where((f) => row[f.key] != null).map((f) =>
-                  '${f.label}: ${row[f.key]}').join(' Â· ')),
+                  '${f.label}: ${row[f.key]}').join(' · ')),
                 trailing: widget.write && (widget.editable?.call(row) ?? true) ? IconButton(tooltip:'Ubah',icon: const Icon(Icons.edit_outlined),onPressed: () => edit(row)) : null,
                 onTap: widget.detail == null ? null : () => Navigator.push(context,MaterialPageRoute(builder: (_) => widget.detail!(row))));
             })),
@@ -123,11 +123,12 @@ class _RecordEditorState extends State<RecordEditor> {
         onChanged:(_){if(!dirty) setState(()=>dirty=true);},
         onSaved:(v){final raw=(v??'').trim();values[f.key]=raw.isEmpty ? null : f.number ? int.parse(raw) : raw;})),
       if(error!=null) Text(error!),
-      FilledButton(onPressed:busy ? null : save,child:Text(busy ? 'Memprosesâ€¦' : 'Simpan')),
+      FilledButton(onPressed:busy ? null : save,child:Text(busy ? 'Memproses…' : 'Simpan')),
       if(widget.item!=null) TextButton(onPressed:busy ? null : ()=>save(delete:true),child:const Text('Hapus')),
     ])))));
 }
 
 const productFields = [InputSpec('name','Nama produk'),InputSpec('selling_price','Harga jual (Rp)',number:true),
   InputSpec('sku','SKU',optional:true)];
+
 

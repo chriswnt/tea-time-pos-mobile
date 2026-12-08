@@ -1,3 +1,4 @@
+﻿import 'report_sections.dart';
 import 'package:flutter/material.dart';
 import 'api.dart';
 
@@ -67,9 +68,15 @@ class _OverviewState extends State<Overview> {
             ListTile(title: const Text('Penjualan bersih'), subtitle: Text(rupiah(summary['net_sales']))),
             ListTile(title: const Text('Jumlah transaksi'), subtitle: Text('${summary['transaction_count'] ?? 'Belum tersedia'}')),
             ListTile(title: const Text('Botol terjual'), subtitle: Text('${summary['quantity_sold'] ?? 'Belum tersedia'}')),
+            if(summary['transaction_count']==0) const Text('Belum ada transaksi pada periode ini.'),
+            if(summary['gross_profit']!=null) ListTile(title:const Text('Laba kotor'),subtitle:Text(rupiah(summary['gross_profit']))),
+            if(summary['discount_total']!=null) ListTile(title:const Text('Diskon'),subtitle:Text(rupiah(summary['discount_total']))),
+            if(data is Json) ReportSections(data),
             OutlinedButton(onPressed: refresh, child: const Text('Muat ulang')),
           ]);
         })),
     ]);
   }
 }
+
+

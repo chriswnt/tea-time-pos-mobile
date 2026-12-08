@@ -32,20 +32,22 @@ class _WorkspaceState extends State<Workspace> {
   @override
   Widget build(BuildContext context) {
     final staff = widget.staff, api = widget.api;
+    final history = Records(api,'sales',const [InputSpec('invoice','Nomor'),InputSpec('status','Status'),InputSpec('payment_method','Pembayaran')],write:false,detail:(row)=>SaleDetail(api,row['id'].toString(),allowVoid:staff.role=='owner' && staff.can('sales.void')));
     final pages = <(String, IconData, Widget)>[
       if (staff.finance && staff.can('dashboard.read'))
         ('Beranda', Icons.home_outlined, Overview(api,'dashboard')),
       if (staff.cashier && staff.can('sales.checkout'))
         ('Kasir', Icons.point_of_sale, ChangeNotifierProvider(create:(_)=>Cart(),child:Catalog(api,staff.data))),
-      if (staff.can('products.read'))
+      if (staff.role=='owner' && staff.can('products.read'))
         ('Produk', Icons.inventory_2_outlined, Records(api,'products',productFields,write:staff.role=='owner' && staff.can('products.write'),detail:staff.finance && staff.can('recipes.read') ? (row)=>Recipes(api,row,write:staff.role=='owner' && staff.can('recipes.write')) : null)),
-      if (staff.can('sales.read'))
-        ('Riwayat', Icons.receipt_long, Records(api,'sales',const [InputSpec('invoice','Nomor'),InputSpec('status','Status'),InputSpec('payment_method','Pembayaran')],write:false,detail:(row)=>SaleDetail(api,row['id'].toString(),allowVoid:staff.role=='owner' && staff.can('sales.void')))),
+      if (staff.role!='owner' && staff.can('sales.read')) ('Riwayat',Icons.receipt_long,history),
       if (staff.finance && financePages(api,staff.can).isNotEmpty)
         ('Keuangan', Icons.account_balance_wallet_outlined, ModuleMenu(financePages(api,staff.can))),
-      ('Profil', Icons.person_outline, ListView(padding: const EdgeInsets.all(16), children: [
+      (staff.role=='owner'?'Lainnya':'Profil', Icons.person_outline, ListView(padding: const EdgeInsets.all(16), children: [
         Text('${staff.data['name'] ?? 'Pengguna'}', style: Theme.of(context).textTheme.titleLarge),
         Text(staff.role),
+        if(staff.role=='owner' && staff.can('sales.read')) ListTile(title:const Text('Riwayat'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Riwayat')),body:history)))),
+        ListTile(title:const Text('Panduan kasir'),onTap:()=>showDialog(context:context,builder:(ctx)=>AlertDialog(title:const Text('Panduan kasir'),content:const Text('Pilih produk di Kasir, periksa jumlah di Keranjang, lalu konfirmasi pembayaran. Jika respons terputus, buka Periksa pembayaran tertunda dan ulangi transaksi yang sama.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))]))),
         if(staff.finance && staff.can('ingredients.read')) ListTile(title:const Text('Bahan baku'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Bahan baku')),body:Records(api,'ingredients',ingredientFields,write:staff.role=='owner' && staff.can('ingredients.write')))))),
         if(staff.role=='owner' && staff.can('recipes.read')) ListTile(title:const Text('Simulasi harga'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Simulasi harga')),body:const Pricing())))),
         widget.logout,
@@ -59,6 +61,7 @@ class _WorkspaceState extends State<Workspace> {
         destinations: pages.map((p) => NavigationDestination(icon: Icon(p.$2), label: p.$1)).toList()));
   }
 }
+
 
 
 
