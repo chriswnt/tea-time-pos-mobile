@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'api.dart';
+import 'checkout.dart';
 import 'data_view.dart';
 
 class Product {
@@ -31,7 +32,8 @@ class Cart extends ChangeNotifier {
 }
 
 class Catalog extends StatefulWidget {
-  const Catalog(this.api,{super.key});
+  const Catalog(this.api,this.profile,{super.key});
+  final Json profile;
   final BusinessApi api;
   @override
   State<Catalog> createState()=>_CatalogState();
@@ -57,10 +59,11 @@ class _CatalogState extends State<Catalog> {
         if(rows.isEmpty) return Center(child:Text(search.isEmpty?'Belum ada produk aktif.':'Tidak ada hasil.'));
         return ListView.builder(itemCount:rows.length,itemBuilder:(_,i)=>ProductTile(rows[i]));
       })),
+      if(widget.profile['id'] is String) TextButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Checkout(widget.api,cart,widget.profile))),child:const Text('Periksa pembayaran tertunda')),
       Padding(padding:const EdgeInsets.all(12),child:FilledButton(
         onPressed:cart.count==0?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ChangeNotifierProvider.value(
-          value:cart,child:CartPage(api:widget.api)))),
-        child:Text('Keranjang · ${cart.count} botol · ${rupiah(cart.subtotal)}'))),
+          value:cart,child:CartPage(api:widget.api,profile:widget.profile)))),
+        child:Text('Keranjang Â· ${cart.count} botol Â· ${rupiah(cart.subtotal)}'))),
     ]);
   }
 }
@@ -84,7 +87,8 @@ class ProductTile extends StatelessWidget {
   }
 }
 class CartPage extends StatelessWidget {
-  const CartPage({super.key,required this.api});
+  const CartPage({super.key,required this.api,required this.profile});
+  final Json profile;
   final BusinessApi api;
   @override
   Widget build(BuildContext context) {
@@ -92,6 +96,8 @@ class CartPage extends StatelessWidget {
     return Scaffold(appBar:AppBar(title:const Text('Keranjang')),body:SafeArea(child:ListView(children:[
       for(final line in cart.lines) ProductTile(line.$1),
       ListTile(title:const Text('Subtotal sementara'),trailing:Text(rupiah(cart.subtotal))),
+      FilledButton(onPressed:cart.count==0 || profile['id'] is! String ? null : ()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Checkout(api,cart,profile))),child:const Text('Pembayaran')),
     ])));
   }
 }
+

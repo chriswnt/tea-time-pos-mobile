@@ -33,7 +33,7 @@ class _WorkspaceState extends State<Workspace> {
       if (staff.finance && staff.can('dashboard.read'))
         ('Beranda', Icons.home_outlined, Overview(api,'dashboard')),
       if (staff.cashier && staff.can('sales.checkout'))
-        ('Kasir', Icons.point_of_sale, ChangeNotifierProvider(create:(_)=>Cart(),child:Catalog(api))),
+        ('Kasir', Icons.point_of_sale, ChangeNotifierProvider(create:(_)=>Cart(),child:Catalog(api,staff.data))),
       if (staff.can('products.read'))
         ('Produk', Icons.inventory_2_outlined, Records(api,'products',productFields,write:staff.role=='owner' && staff.can('products.write'))),
       ('Profil', Icons.person_outline, ListView(padding: const EdgeInsets.all(16), children: [
@@ -49,5 +49,6 @@ class _WorkspaceState extends State<Workspace> {
         destinations: pages.map((p) => NavigationDestination(icon: Icon(p.$2), label: p.$1)).toList()));
   }
 }
+
 
 
