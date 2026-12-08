@@ -1,3 +1,4 @@
+﻿import 'config.dart';
 import 'package:flutter/material.dart';
 
 void main() => runApp(const TeaTimeApp());
@@ -57,8 +58,8 @@ class BootstrapScreen extends StatelessWidget {
                 ),
                 const Text('Point of Sale'),
                 const SizedBox(height: 32),
-                const Text(
-                  'Layanan belum dikonfigurasi',
+                Text(
+                  AppConfig.read() == null ? 'Layanan belum dikonfigurasi' : 'Konfigurasi layanan siap',
                   textAlign: TextAlign.center,
                 ),
                 const Text(
@@ -73,3 +74,4 @@ class BootstrapScreen extends StatelessWidget {
     );
   }
 }
+
