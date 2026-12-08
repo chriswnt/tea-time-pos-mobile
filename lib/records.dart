@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'data_view.dart';
@@ -15,11 +15,12 @@ class InputSpec {
 }
 
 class Records extends StatefulWidget {
-  const Records(this.api,this.path,this.fields,{super.key, required this.write, this.detail});
+  const Records(this.api,this.path,this.fields,{super.key, required this.write, this.detail,this.editable});
   final BusinessApi api;
   final String path;
   final List<InputSpec> fields;
   final bool write;
+  final bool Function(Json)? editable;
   final Widget Function(Json)? detail;
   @override
   State<Records> createState() => _RecordsState();
@@ -54,8 +55,8 @@ class _RecordsState extends State<Records> {
               final row = rows[i];
               return ListTile(title: Text('${row[widget.fields.first.key] ?? 'Tanpa nama'}'),
                 subtitle: Text(widget.fields.skip(1).where((f) => row[f.key] != null).map((f) =>
-                  '${f.label}: ${row[f.key]}').join(' · ')),
-                trailing: widget.write ? IconButton(tooltip:'Ubah',icon: const Icon(Icons.edit_outlined),onPressed: () => edit(row)) : null,
+                  '${f.label}: ${row[f.key]}').join(' Â· ')),
+                trailing: widget.write && (widget.editable?.call(row) ?? true) ? IconButton(tooltip:'Ubah',icon: const Icon(Icons.edit_outlined),onPressed: () => edit(row)) : null,
                 onTap: widget.detail == null ? null : () => Navigator.push(context,MaterialPageRoute(builder: (_) => widget.detail!(row))));
             })),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -122,10 +123,11 @@ class _RecordEditorState extends State<RecordEditor> {
         onChanged:(_){if(!dirty) setState(()=>dirty=true);},
         onSaved:(v){final raw=(v??'').trim();values[f.key]=raw.isEmpty ? null : f.number ? int.parse(raw) : raw;})),
       if(error!=null) Text(error!),
-      FilledButton(onPressed:busy ? null : save,child:Text(busy ? 'Memproses…' : 'Simpan')),
+      FilledButton(onPressed:busy ? null : save,child:Text(busy ? 'Memprosesâ€¦' : 'Simpan')),
       if(widget.item!=null) TextButton(onPressed:busy ? null : ()=>save(delete:true),child:const Text('Hapus')),
     ])))));
 }
 
 const productFields = [InputSpec('name','Nama produk'),InputSpec('selling_price','Harga jual (Rp)',number:true),
   InputSpec('sku','SKU',optional:true)];
+
