@@ -54,7 +54,7 @@ class _CatalogState extends State<Catalog> {
     final cart=context.watch<Cart>();
     return Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:TextField(decoration:const InputDecoration(labelText:'Cari nama atau SKU'),onChanged:(s)=>setState(()=>search=s.trim().toLowerCase()))),
-      Expanded(child:DataView(load:load,builder:(data,refresh){
+      Expanded(child:DataView(api:widget.api,load:load,builder:(data,refresh){
         final rows=(data as List<Product>).where((p)=>'${p.name} ${p.sku}'.toLowerCase().contains(search)).toList();
         if(rows.isEmpty) return Center(child:Text(search.isEmpty?'Belum ada produk aktif.':'Tidak ada hasil.'));
         return ListView.builder(itemCount:rows.length,itemBuilder:(_,i)=>ProductTile(rows[i]));
@@ -100,5 +100,6 @@ class CartPage extends StatelessWidget {
     ])));
   }
 }
+
 
 

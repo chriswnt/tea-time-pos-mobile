@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'api.dart';
 import 'data_view.dart';
 import 'records.dart';
@@ -34,7 +34,7 @@ class _RecipesState extends State<Recipes>{
   }
   @override
   Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('${widget.product['name']} · Resep')),
-    body:DataView(load:()=>widget.api.request('GET',path),builder:(data,refresh)=>ListView(
+    body:DataView(api:widget.api,load:()=>widget.api.request('GET',path),builder:(data,refresh)=>ListView(
       padding:const EdgeInsets.all(16),children:[
         if(widget.write) FilledButton(onPressed:() async {
           final saved=await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>RecipeDraft(widget.api,path)));
@@ -63,7 +63,7 @@ class _RecipeDraftState extends State<RecipeDraft>{
   String? error;
   @override
   Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Draf resep')),
-    body:DataView(load:()=>widget.api.request('GET','ingredients',query:{'limit':'100'}),builder:(data,refresh)=>ListView(
+    body:DataView(api:widget.api,load:()=>widget.api.request('GET','ingredients',query:{'limit':'100'}),builder:(data,refresh)=>ListView(
       padding:const EdgeInsets.all(16),children:[
         TextField(decoration:const InputDecoration(labelText:'Hasil batch (botol)'),keyboardType:TextInputType.number,
           onChanged:(s)=>setState(()=>yieldQty=int.tryParse(s))),
@@ -112,3 +112,4 @@ class _PricingState extends State<Pricing>{
     ]);
   }
 }
+

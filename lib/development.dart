@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'api.dart';
 import 'config.dart';
 import 'workspace.dart';
@@ -20,13 +20,13 @@ class DevelopmentApi extends BusinessApi {
     }
     if(path=='products' && method=='POST' && body!=null) {
       final row={...body,'id':'preview-${++serial}','is_active':true};
-      products.add(row);return Json.of(row);
+      products.add(row);changes.value++;return Json.of(row);
     }
     if(path.startsWith('products/')) {
       final index=products.indexWhere((p)=>p['id']==path.split('/').last);
       if(index<0) throw const ApiError(404,'NOT_FOUND');
-      if(method=='PATCH' && body!=null){products[index].addAll(body);return Json.of(products[index]);}
-      if(method=='DELETE'){products.removeAt(index);return null;}
+      if(method=='PATCH' && body!=null){products[index].addAll(body);changes.value++;return Json.of(products[index]);}
+      if(method=='DELETE'){products.removeAt(index);changes.value++;return null;}
     }
     throw const ApiError(403,'DEVELOPMENT_ONLY');
   }
@@ -48,3 +48,4 @@ class _DevelopmentHomeState extends State<DevelopmentHome> {
     }),const Text('Pembayaran dinonaktifkan dalam demo.'))),
   ]);
 }
+

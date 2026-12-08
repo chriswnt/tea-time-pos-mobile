@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'api.dart';
 import 'data_view.dart';
 
@@ -33,7 +33,7 @@ class _SaleDetailState extends State<SaleDetail> {
   }
   @override
   Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Nota digital')),
-    body:SafeArea(child:DataView(load:()=>widget.api.request('GET',path),builder:(data,refresh){
+    body:SafeArea(child:DataView(api:widget.api,load:()=>widget.api.request('GET',path),builder:(data,refresh){
       if(data is! Json) return const Center(child:Text('Nota tidak tersedia.'));
       final lines=data['items'];
       return ListView(padding:const EdgeInsets.all(16),children:[
@@ -52,3 +52,4 @@ class _SaleDetailState extends State<SaleDetail> {
       ]);
     })));
 }
+

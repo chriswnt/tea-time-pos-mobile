@@ -1,8 +1,9 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'config.dart';
+import 'package:flutter/foundation.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -20,7 +21,10 @@ class ApiError implements Exception {
 }
 
 class BusinessApi {
-  BusinessApi(this.config, this.accessToken);
+  BusinessApi(this.config, this.accessToken, {this.refreshSession});
+  final Future<void> Function()? refreshSession;
+  final changes = ValueNotifier<int>(0);
+  final accessDenied = ValueNotifier<int>(0);
   final AppConfig config;
   final String? Function() accessToken;
 
@@ -31,7 +35,7 @@ class BusinessApi {
     Json? body,
     String? intent,
   }) async {
-    final token = accessToken();
+    var token = accessToken();
     if (token == null) throw const ApiError(401, 'NO_SESSION');
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
@@ -63,7 +67,19 @@ class BusinessApi {
     }
 
     try {
-      return await send().timeout(const Duration(seconds: 20));
+      dynamic result;
+      try {
+        result = await send().timeout(const Duration(seconds: 20));
+      } on ApiError catch (e) {
+        if (e.status == 403 && path != 'me') accessDenied.value++;
+        if (e.status != 401 || refreshSession == null) rethrow;
+        await refreshSession!();
+        token = accessToken();
+        if (token == null) throw const ApiError(401,'NO_SESSION');
+        result = await send().timeout(const Duration(seconds: 20));
+      }
+      if (method != 'GET') changes.value++;
+      return result;
     } on ApiError {
       rethrow;
     } on Exception {
@@ -73,3 +89,4 @@ class BusinessApi {
     }
   }
 }
+

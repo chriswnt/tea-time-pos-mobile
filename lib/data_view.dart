@@ -10,7 +10,8 @@ String rupiah(dynamic value) {
 }
 
 class DataView extends StatefulWidget {
-  const DataView({super.key, required this.load, required this.builder});
+  const DataView({super.key, required this.load, required this.builder,this.api});
+  final BusinessApi? api;
   final Future<dynamic> Function() load;
   final Widget Function(dynamic, VoidCallback) builder;
   @override
@@ -19,6 +20,12 @@ class DataView extends StatefulWidget {
 
 class _DataViewState extends State<DataView> {
   late Future<dynamic> result = widget.load();
+  @override
+  void initState(){super.initState();widget.api?.changes.addListener(reload);}
+  @override
+  void didUpdateWidget(DataView old){super.didUpdateWidget(old);old.api?.changes.removeListener(reload);widget.api?.changes.addListener(reload);}
+  @override
+  void dispose(){widget.api?.changes.removeListener(reload);super.dispose();}
   void reload() => setState(() => result = widget.load());
   @override
   Widget build(BuildContext context) => FutureBuilder(future: result, builder: (context,s) {
@@ -59,7 +66,7 @@ class _OverviewState extends State<Overview> {
               lastDate: today, initialDateRange: period);
           if (mounted && range != null) setState(() => period = range);
         }),
-      Expanded(child: DataView(key: ValueKey((from,to)), load: () => widget.api.request(
+      Expanded(child: DataView(api:widget.api,key: ValueKey((from,to)), load: () => widget.api.request(
         'GET', widget.path, query: {'from':from,'to':to}), builder: (data,refresh) {
           final summary = data is Json ? data['summary'] ?? data : null;
           if (summary is! Json) return const Center(child: Text('Ringkasan tidak tersedia.'));
@@ -78,5 +85,6 @@ class _OverviewState extends State<Overview> {
     ]);
   }
 }
+
 
 

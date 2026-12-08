@@ -45,7 +45,7 @@ class _RecordsState extends State<Records> {
       })),
     if (widget.write) Align(alignment: Alignment.centerRight,child: TextButton.icon(
       icon: const Icon(Icons.add), label: const Text('Tambah'), onPressed: edit)),
-    Expanded(child: DataView(key: ValueKey((q,version,page)),load: () => widget.api.request('GET',widget.path,
+    Expanded(child: DataView(api:widget.api,key: ValueKey((q,version,page)),load: () => widget.api.request('GET',widget.path,
       query:{'q':q,'page':'$page','limit':'20'}),builder:(data,refresh) {
         if (data is! List) return const Center(child: Text('Format daftar tidak dikenal.'));
         final rows = data.whereType<Json>().toList();
@@ -130,5 +130,6 @@ class _RecordEditorState extends State<RecordEditor> {
 
 const productFields = [InputSpec('name','Nama produk'),InputSpec('selling_price','Harga jual (Rp)',number:true),
   InputSpec('sku','SKU',optional:true)];
+
 
 

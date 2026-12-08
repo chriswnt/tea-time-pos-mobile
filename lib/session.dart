@@ -18,7 +18,7 @@ class SessionGate extends StatelessWidget {
         if (session == null) return const LoginScreen();
         return Navigator(key: ValueKey(session.user.id), onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => ProfileGate(
           key: ValueKey(session.user.id),
-          api: BusinessApi(config, () => auth.currentSession?.user.id == session.user.id ? auth.currentSession?.accessToken : null),
+          api: BusinessApi(config, () => auth.currentSession?.user.id == session.user.id ? auth.currentSession?.accessToken : null, refreshSession: () async { await auth.refreshSession(); }),
         )));
       },
     );
@@ -33,6 +33,13 @@ class ProfileGate extends StatefulWidget {
 }
 
 class _ProfileGateState extends State<ProfileGate> {
+  void recheck() { if(mounted) setState(()=>profile=widget.api.request('GET','me')); }
+  @override
+  void initState(){super.initState();widget.api.accessDenied.addListener(recheck);}
+  @override
+  void didUpdateWidget(ProfileGate old){super.didUpdateWidget(old);old.api.accessDenied.removeListener(recheck);widget.api.accessDenied.addListener(recheck);}
+  @override
+  void dispose(){widget.api.accessDenied.removeListener(recheck);super.dispose();}
   late Future<dynamic> profile = widget.api.request('GET', 'me');
   @override
   Widget build(BuildContext context) => FutureBuilder(
@@ -202,6 +209,7 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 }
+
 
 
 
