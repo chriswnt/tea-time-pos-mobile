@@ -16,7 +16,7 @@ class _SaleDetailState extends State<SaleDetail> {
   String get path=>'sales/${Uri.encodeComponent(widget.id)}';
   Future<void> cancel(VoidCallback refresh) async {
     String reason='';
-    final accepted=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,update)=>
+    final accepted=await showDialog<bool>(useRootNavigator:false,context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,update)=>
       AlertDialog(title:const Text('Batalkan transaksi?'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         const Text('Server akan membalik dampak penjualan, stok, dan kas sesuai kebijakan.'),
         TextField(decoration:const InputDecoration(labelText:'Alasan pembatalan'),onChanged:(v)=>update(()=>reason=v.trim())),
@@ -52,4 +52,5 @@ class _SaleDetailState extends State<SaleDetail> {
       ]);
     })));
 }
+
 

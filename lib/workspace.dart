@@ -49,7 +49,7 @@ class _WorkspaceState extends State<Workspace> {
         Text('${staff.data['name'] ?? 'Pengguna'}', style: Theme.of(context).textTheme.titleLarge),
         Text(staff.role),
         if(staff.role=='owner' && staff.can('sales.read')) ListTile(title:const Text('Riwayat'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Riwayat')),body:history)))),
-        ListTile(title:const Text('Panduan kasir'),onTap:()=>showDialog(context:context,builder:(ctx)=>AlertDialog(title:const Text('Panduan kasir'),content:const Text('Pilih produk di Kasir, periksa jumlah di Keranjang, lalu konfirmasi pembayaran. Jika respons terputus, buka Periksa pembayaran tertunda dan ulangi transaksi yang sama.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))]))),
+        ListTile(title:const Text('Panduan kasir'),onTap:()=>showDialog(useRootNavigator:false,context:context,builder:(ctx)=>AlertDialog(title:const Text('Panduan kasir'),content:const Text('Pilih produk di Kasir, periksa jumlah di Keranjang, lalu konfirmasi pembayaran. Jika respons terputus, buka Periksa pembayaran tertunda dan ulangi transaksi yang sama.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))]))),
         if(staff.finance && staff.can('ingredients.read')) ListTile(title:const Text('Bahan baku'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Bahan baku')),body:Records(api,'ingredients',ingredientFields,write:staff.role=='owner' && staff.can('ingredients.write')))))),
         if(staff.role=='owner' && staff.can('recipes.read')) ListTile(title:const Text('Simulasi harga'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Simulasi harga')),body:const Pricing())))),
         if(staff.role=='owner' && staff.can('settings.read')) ListTile(title:const Text('Pengaturan bisnis'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SettingsView(api)))),
@@ -65,6 +65,7 @@ class _WorkspaceState extends State<Workspace> {
         destinations: pages.map((p) => NavigationDestination(icon: Icon(p.$2), label: p.$1)).toList()));
   }
 }
+
 
 
 

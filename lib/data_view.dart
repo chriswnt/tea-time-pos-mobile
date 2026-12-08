@@ -26,7 +26,7 @@ class _DataViewState extends State<DataView> {
   void didUpdateWidget(DataView old){super.didUpdateWidget(old);old.api?.changes.removeListener(reload);widget.api?.changes.addListener(reload);}
   @override
   void dispose(){widget.api?.changes.removeListener(reload);super.dispose();}
-  void reload() => setState(() => result = widget.load());
+  void reload() => setState(() {result = widget.load();});
   @override
   Widget build(BuildContext context) => FutureBuilder(future: result, builder: (context,s) {
     if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
@@ -60,6 +60,16 @@ class _OverviewState extends State<Overview> {
   Widget build(BuildContext context) {
     final from = date(period.start), to = date(period.end);
     return Column(children: [
+      Wrap(spacing:4,children:[
+        for(final preset in ['Hari ini','Kemarin','Bulan ini']) TextButton(onPressed:(){
+          final now=today,yesterday=DateTime(now.year,now.month,now.day-1);
+          setState(()=>period=switch(preset){
+            'Kemarin'=>DateTimeRange(start:yesterday,end:yesterday),
+            'Bulan ini'=>DateTimeRange(start:DateTime(now.year,now.month),end:now),
+            _=>DateTimeRange(start:now,end:now),
+          });
+        },child:Text(preset)),
+      ]),
       TextButton.icon(icon: const Icon(Icons.date_range), label: Text('$from — $to'),
         onPressed: () async {
           final range = await showDateRangePicker(context: context, firstDate: DateTime(2000),
@@ -85,6 +95,8 @@ class _OverviewState extends State<Overview> {
     ]);
   }
 }
+
+
 
 
 

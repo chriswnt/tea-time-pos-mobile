@@ -16,10 +16,10 @@ class SessionGate extends StatelessWidget {
       builder: (context, _) {
         final session = auth.currentSession;
         if (session == null) return const LoginScreen();
-        return Navigator(key: ValueKey(session.user.id), onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => ProfileGate(
+        return ProfileGate(
           key: ValueKey(session.user.id),
           api: BusinessApi(config, () => auth.currentSession?.user.id == session.user.id ? auth.currentSession?.accessToken : null, refreshSession: () async { await auth.refreshSession(); }),
-        )));
+        );
       },
     );
   }
@@ -33,7 +33,7 @@ class ProfileGate extends StatefulWidget {
 }
 
 class _ProfileGateState extends State<ProfileGate> {
-  void recheck() { if(mounted) setState(()=>profile=widget.api.request('GET','me')); }
+  void recheck() { if(mounted) setState((){profile=widget.api.request('GET','me');}); }
   @override
   void initState(){super.initState();widget.api.accessDenied.addListener(recheck);}
   @override
@@ -58,7 +58,7 @@ class _ProfileGateState extends State<ProfileGate> {
                 const Text('Profil belum dapat diverifikasi.'),
                 TextButton(
                   onPressed: () =>
-                      setState(() => profile = widget.api.request('GET', 'me')),
+                      recheck(),
                   child: const Text('Coba lagi'),
                 ),
                 const LogoutButton(),
@@ -67,7 +67,7 @@ class _ProfileGateState extends State<ProfileGate> {
           ),
         );
       }
-      return Workspace(widget.api, Staff(data), const LogoutButton());
+      return Navigator(key: ObjectKey(data),onGenerateRoute: (_)=>MaterialPageRoute(builder:(_)=>Workspace(widget.api,Staff(data),const LogoutButton())));
     },
   );
 }
@@ -209,6 +209,8 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 }
+
+
 
 
 

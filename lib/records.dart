@@ -91,7 +91,7 @@ class _RecordEditorState extends State<RecordEditor> {
   bool busy = false, dirty = false;
   late bool active=widget.item?['is_active']!=false;
   String? error;
-  Future<bool> confirm(String message) async => await showDialog<bool>(context:context,builder:(ctx) =>
+  Future<bool> confirm(String message) async => await showDialog<bool>(useRootNavigator:false,context:context,builder:(ctx) =>
     AlertDialog(content:Text(message),actions:[
       TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),
       TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ya, lanjutkan')),
@@ -139,6 +139,7 @@ class _RecordEditorState extends State<RecordEditor> {
 
 const productFields = [InputSpec('name','Nama produk'),InputSpec('selling_price','Harga jual (Rp)',number:true,positive:true),InputSpec('size_ml','Volume (ml)',number:true,positive:true,optional:true),
   InputSpec('sku','SKU',optional:true)];
+
 
 
 

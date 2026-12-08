@@ -21,7 +21,7 @@ class _RecipesState extends State<Recipes>{
     try {
       final calc=await widget.api.request('POST','recipes/$id/calculate',body:{});
       if(calc is! Json || !mounted) return;
-      final approve=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Tinjau HPP'),
+      final approve=await showDialog<bool>(useRootNavigator:false,context:context,builder:(ctx)=>AlertDialog(title:const Text('Tinjau HPP'),
         content:Text('HPP per botol: ${rupiah(calc['unit_cost'])}\nHPP berlaku setelah persetujuan server.'),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),
         FilledButton(onPressed:calc['can_approve']==true && calc['unit_cost'] is num ? ()=>Navigator.pop(ctx,true):null,
@@ -112,5 +112,6 @@ class _PricingState extends State<Pricing>{
     ]);
   }
 }
+
 
 
