@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'capital.dart';
 import 'records.dart';
 
 /// Modules are opt-in per environment and per authenticated staff member.
@@ -72,5 +73,11 @@ Map<String, WidgetBuilder> operationPages(
     InputSpec('amount', 'Mutasi (Rp)'),
     InputSpec('business_date', 'Tanggal'),
   ]);
+  if(enabled.contains('capital') && can('capital.write')) {
+    pages['Catat setoran modal']=(_)=>Contribution(api);
+  }
+  if(enabled.contains('capital') && can('members.write')){
+    pages['Tambah anggota']=(_)=>RecordEditor(api,'members',const [InputSpec('name','Nama anggota')],null);
+  }
   return pages;
 }

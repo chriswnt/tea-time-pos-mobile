@@ -212,7 +212,8 @@ class _RecordsState extends State<Records> {
 }
 
 class RecordEditor extends StatefulWidget {
-  const RecordEditor(this.api, this.path, this.fields, this.item, {super.key});
+  const RecordEditor(this.api, this.path, this.fields, this.item, {super.key,this.confirmation});
+  final String? confirmation;
   final BusinessApi api;
   final String path;
   final List<InputSpec> fields;
@@ -257,6 +258,7 @@ class _RecordEditorState extends State<RecordEditor> {
     } else {
       if (!form.currentState!.validate()) return;
       form.currentState!.save();
+      if(widget.confirmation!=null && !await confirm(widget.confirmation!)) return;
       if (widget.path == 'products') values['is_active'] = active;
     }
     if (!mounted) return;
