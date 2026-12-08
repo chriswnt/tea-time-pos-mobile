@@ -40,7 +40,7 @@ class DevelopmentHome extends StatefulWidget {
 class _DevelopmentHomeState extends State<DevelopmentHome> {
   final api=DevelopmentApi();
   @override
-  Widget build(BuildContext context)=>Column(children:[
+  Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     const Material(color:Color(0xffede1c8), child:SafeArea(bottom:false,child:Padding(padding:EdgeInsets.all(8),
       child:Text('Mode pengembangan · Data contoh lokal')))),
     Expanded(child:Workspace(api,Staff({'id':'preview','name':'Owner demo','role':'owner',
@@ -48,4 +48,5 @@ class _DevelopmentHomeState extends State<DevelopmentHome> {
     }),const Text('Pembayaran dinonaktifkan dalam demo.'))),
   ]);
 }
+
 
