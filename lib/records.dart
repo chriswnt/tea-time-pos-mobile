@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:uuid/uuid.dart';
 import 'list_filters.dart';
 
 import 'package:flutter/material.dart';
@@ -131,7 +133,7 @@ class _RecordsState extends State<Records> {
       '${rupiah(row['net_total'])} · ${row['payment_method'] ?? 'Pembayaran belum tersedia'}',
     'expenses' => '${rupiah(row['amount'])} · ${date(row['business_date'])}',
     'ingredients' =>
-      '${rupiah(row['purchase_price'])} / ${row['purchase_quantity'] ?? '—'} ${row['base_unit'] ?? ''}',
+      '${rupiah(row['purchase_price'])} / ${row['package_qty'] ?? row['purchase_quantity'] ?? '—'} ${row['package_unit'] ?? row['base_unit'] ?? ''}',
     'capital' => '${date(row['business_date'])} · ${rupiah(row['amount'])}',
     'cash/movements' =>
       '${date(row['business_date'])} · ${row['account_name'] ?? 'Akun'}',
@@ -148,6 +150,7 @@ class _RecordsState extends State<Records> {
   @override
   Widget build(BuildContext context) => Column(
     children: [
+      if (const {'products','ingredients','sales','expenses','inventory','purchases','members'}.contains(widget.path))
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         child: TextField(
@@ -365,6 +368,7 @@ class RecordEditor extends StatefulWidget {
 class _RecordEditorState extends State<RecordEditor> {
   final form = GlobalKey<FormState>();
   final values = <String, dynamic>{};
+  String? lastPayload, operationKey;
   bool busy = false, dirty = false;
   late bool active = widget.item?['is_active'] != false;
   String? error;
@@ -375,6 +379,7 @@ class _RecordEditorState extends State<RecordEditor> {
       'expenses' => 'Pengeluaran',
       'members' => 'Anggota',
       'capital' => 'Setoran Modal',
+      'users' => 'Staf',
       'purchases' => 'Pembelian',
       _ => 'Data',
     };
@@ -420,6 +425,13 @@ class _RecordEditorState extends State<RecordEditor> {
     });
     try {
       final id = widget.item?['id'];
+      if (id == null && (widget.path == 'capital' || widget.path.endsWith('/payments'))) {
+        final payload = jsonEncode(values);
+        if (payload != lastPayload) {
+          operationKey = const Uuid().v4();
+          lastPayload = payload;
+        }
+      }
       await widget.api.request(
         delete
             ? 'DELETE'
@@ -429,6 +441,7 @@ class _RecordEditorState extends State<RecordEditor> {
         id == null
             ? widget.path
             : '${widget.path}/${Uri.encodeComponent(id.toString())}',
+        intent: operationKey,
         body: delete ? null : values,
       );
       if (mounted) Navigator.pop(context, true);

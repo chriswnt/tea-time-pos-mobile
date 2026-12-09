@@ -2,17 +2,10 @@
 
 ## Exact next task
 
-Cocokkan kontrak API klien dengan OpenAPI staging sebelum menyentuh fitur visual baru:
-
-1. Bandingkan `docs/API_CONTRACT.md` dengan OpenAPI staging untuk `/me`, `/products`, `/sales`, `/sales/checkout`, `/reports/*`, `/settings`, `/inventory`, `/purchases`, `/production`, `/capital`, `/members`, `/cash/movements`.
-2. Perbaiki nama field yang berbeda (contoh: `cash_in`/`cash_out`, `closing_balance`, `gross_profit`, `operating_expenses`).
-3. Uji alur nyata di staging: login Supabase, 401 refresh, 403 permission, konflik stok/harga, replay idempotency.
+Jalankan login Supabase di staging untuk owner, kasir dan finance menggunakan konfigurasi lokal sesuai docs/API_CONTRACT.md. Verifikasi checkout, replay setelah timeout, pencabutan akses dan perubahan pengaturan pada perangkat Android.
 
 ## Prioritas tinggi
 
-- [ ] Konfirmasi endpoint PATCH pengaturan; saat ini halaman Pengaturan hanya baca + muat ulang.
-- [ ] Konfirmasi endpoint manajemen pengguna; halaman Pengguna masih informatif.
-- [ ] Konfirmasi endpoint ekspor file; saat ini ekspor menyalin CSV/JSON ke clipboard.
 - [ ] Integrasi printer thermal atau berbagi PDF untuk nota.
 - [ ] Ganti ikon produk placeholder dengan aset final.
 
@@ -27,7 +20,7 @@ Cocokkan kontrak API klien dengan OpenAPI staging sebelum menyentuh fitur visual
 
 - Remote Git belum tersedia; push tidak dapat dilakukan.
 - `.env.staging.json` dan akun uji staging belum tersedia.
-- OpenAPI backend belum tersedia untuk dicocokkan.
+- Verifikasi deployment staging menunggu konfigurasi dan akun uji. Kontrak lokal tersedia di ../teatime_api_be/docs/openapi.yaml.
 
 ## Selesai pada milestone ini
 

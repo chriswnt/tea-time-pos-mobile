@@ -13,7 +13,7 @@ Future<Map<String,String>> choicesFrom(BusinessApi api,String path) async {
     for(final row in rows.whereType<Json>()){
       if(row['id'] is String && row['name'] is String) options[row['id']]=row['name'];
     }
-    if(rows.length<100) return options;
+    if(path=='cash/accounts' || rows.length<100) return options;
     if(options.length==before) throw const FormatException();
   }
 }

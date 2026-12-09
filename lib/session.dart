@@ -7,10 +7,18 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'api.dart';
 import 'config.dart';
+import 'backend_api.dart';
 
-class SessionGate extends StatelessWidget {
+class SessionGate extends StatefulWidget {
   const SessionGate(this.config, {super.key});
   final AppConfig config;
+  @override
+  State<SessionGate> createState() => _SessionGateState();
+}
+
+class _SessionGateState extends State<SessionGate> {
+  String? userId;
+  TeaTimeApi? api;
   @override
   Widget build(BuildContext context) {
     final auth = Supabase.instance.client.auth;
@@ -18,19 +26,24 @@ class SessionGate extends StatelessWidget {
       stream: auth.onAuthStateChange,
       builder: (context, _) {
         final session = auth.currentSession;
-        if (session == null) return const LoginScreen();
-        return ProfileGate(
-          key: ValueKey(session.user.id),
-          api: BusinessApi(
-            config,
+        if (session == null) {
+          api = null;
+          userId = null;
+          return const LoginScreen();
+        }
+        if (api == null || userId != session.user.id) {
+          userId = session.user.id;
+          api = TeaTimeApi(
+            widget.config,
             () => auth.currentSession?.user.id == session.user.id
                 ? auth.currentSession?.accessToken
                 : null,
             refreshSession: () async {
               await auth.refreshSession();
             },
-          ),
-        );
+          );
+        }
+        return ProfileGate(key: ValueKey(userId), api: api!);
       },
     );
   }
@@ -44,10 +57,21 @@ class ProfileGate extends StatefulWidget {
 }
 
 class _ProfileGateState extends State<ProfileGate> {
+  bool loadingProfile = false;
+  Future<dynamic> loadProfile() async {
+    loadingProfile = true;
+    try {
+      return await widget.api.request('GET', 'me');
+    } finally {
+      loadingProfile = false;
+    }
+  }
+
   void recheck() {
+    if (loadingProfile) return;
     if (mounted) {
       setState(() {
-        profile = widget.api.request('GET', 'me');
+        profile = loadProfile();
       });
     }
   }
@@ -71,7 +95,7 @@ class _ProfileGateState extends State<ProfileGate> {
     super.dispose();
   }
 
-  late Future<dynamic> profile = widget.api.request('GET', 'me');
+  late Future<dynamic> profile = loadProfile();
   @override
   Widget build(BuildContext context) => FutureBuilder(
     future: profile,
@@ -292,8 +316,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               size: 20,
                               color: Tea.brownSoft,
                             ),
-                            onPressed: () =>
-                                setState(() => visible = !visible),
+                            onPressed: () => setState(() => visible = !visible),
                           ),
                         ),
                         validator: (v) =>

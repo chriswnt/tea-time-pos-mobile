@@ -1,3 +1,4 @@
+import 'backend_api.dart';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'data_view.dart';
@@ -34,6 +35,18 @@ class _ExpenseDetailState extends State<ExpenseDetail>{
         Text(rupiah(row['amount'])),Text('${row['business_date']??''} · ${row['status']??'Status belum tersedia'}'),
         for(final field in const {'category_name':'Kategori','account_name':'Akun','notes':'Catatan'}.entries)
           if(row[field.key]!=null) ListTile(title:Text(field.value),subtitle:Text('${row[field.key]}')),
+        if(widget.api is TeaTimeApi && widget.reverse && row['status']=='DRAFT')
+          OutlinedButton(onPressed:busy?null:() async {
+            final confirmed=await showDialog<bool>(context:context,useRootNavigator:false,builder:(ctx)=>AlertDialog(
+              title:const Text('Posting pengeluaran?'),content:Text(rupiah(row['amount'])),
+              actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Kembali')),
+              FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Posting'))]));
+            if(confirmed!=true || !mounted || busy) return;
+            setState(()=>busy=true);
+            try{await widget.api.request('POST','$path/post',body:{'confirmation':true});}
+            on ApiError catch(e){if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}
+            finally{if(mounted) setState(()=>busy=false);}
+          },child:const Text('Posting pengeluaran')),
         if(widget.reverse && row['status']=='POSTED') OutlinedButton(onPressed:busy?null:reverse,child:const Text('Balikkan pengeluaran')),
       ]);
     }));

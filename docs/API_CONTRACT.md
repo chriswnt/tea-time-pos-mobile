@@ -1,28 +1,40 @@
-# Kontrak integrasi frontend
+# Integrasi Flutter dan Tea Time POS API
 
-Acuan implementasi adalah PRD frontend 1.0 bagian 20. Revisi OpenAPI backend belum tersedia untuk diverifikasi. Nama properti dan izin di bawah merupakan pemetaan yang digunakan klien. Cocokkan terhadap OpenAPI staging sebelum mengaktifkan transaksi nyata.
+Kontrak server terdapat di `../teatime_api_be/docs/openapi.yaml`. Klien Flutter menggunakan `TeaTimeApi` untuk menerjemahkan payload dan respons REST ke model layar.
 
-| Alur | Request dan data yang digunakan |
+## Menjalankan dengan Supabase
+
+1. Siapkan proyek Supabase dan database staging untuk backend. Di direktori backend, isi `.env` lokal berdasarkan `.env.example`. Gunakan `DATABASE_URL`, `SUPABASE_URL` dan konfigurasi verifikasi JWT yang sesuai dengan proyek. Jalankan migrasi pada database staging yang dituju sesuai panduan backend. Jalankan `npm start`.
+2. Siapkan satu pengguna Supabase Auth terverifikasi dengan profil aktif di tabel `profiles`. Kolom `id` harus sama dengan UUID pengguna Auth. Owner pertama perlu diprovisikan oleh pengelola database. Owner dapat menautkan akun kasir dan finance terverifikasi dari halaman Pengguna.
+3. Di direktori Flutter, isi file lokal `.env.staging.json` seperti contoh berikut. Gunakan publishable key atau anon key proyek yang sama. Rahasia server dan koneksi database disimpan di backend.
+
+```json
+{
+  "API_BASE_URL": "http://10.0.2.2:3000/api/v1",
+  "SUPABASE_URL": "https://PROJECT_REF.supabase.co",
+  "SUPABASE_ANON_KEY": "PUBLIC_KEY"
+}
+```
+
+4. Jalankan `flutter run -d emulator-5580 --dart-define-from-file=.env.staging.json`. Alamat 10.0.2.2 mengarah ke komputer host dari emulator Android. Pada perangkat fisik atau build release, isi API_BASE_URL dengan alamat HTTPS backend yang dapat dijangkau. Mode demo diaktifkan terpisah dengan DEV_MOCK=true pada build debug.
+5. Masuk menggunakan email dan kata sandi akun uji. Login Supabase menghasilkan access token. API memverifikasi token dan memeriksa profil aktif untuk setiap request bisnis. Flutter memuat /me dan pengaturan, menyesuaikan menu dengan izin server, lalu mengambil data melalui API.
+
+## Pemetaan fitur
+
+| Fitur | Resource relatif terhadap API_BASE_URL |
 |---|---|
-| Sesi | Supabase Auth memberikan token. GET /me memberikan id, name, role, permissions, dan kebijakan checkout yang dapat dibaca kasir. |
-| Katalog | GET /products menerima page, limit, q atau status. Produk memuat id, name, selling_price, sku, is_active, track_stock, available_stock. GET detail, POST, PATCH dan DELETE menggunakan resource products. |
-| Pembayaran | POST /sales/checkout menerima Idempotency-Key, items dengan product_id dan qty, ktm, expected_total, payment_method serta amount_received atau payment_confirmed. Respons harus memberikan id dan status POSTED. |
-| Nota dan void | GET /sales dan /sales/{id} memberikan snapshot invoice, items, subtotal, discount_total, net_total, payment_method dan status. POST /sales/{id}/void membutuhkan reason. |
-| Bahan dan HPP | CRUD /ingredients. GET dan POST /products/{id}/recipes mengakses versi dan draf. POST /recipes/{id}/calculate mengembalikan unit_cost dan can_approve. POST /recipes/{id}/approve menerima versi bila tersedia. |
-| Keuangan | CRUD draf /expenses. GET /dashboard dan /reports/sales menerima from dan to inklusif. UI membaca summary, trend, top_products dan payment_methods. |
-| Operasi | Daftar baca dari /inventory, /inventory/movements, /purchases, /production, /capital, /members dan /cash/movements. |
-| Pengaturan | GET /settings untuk owner yang memiliki settings.read. |
+| Profil dan hak akses | GET /me, GET /settings |
+| Staf | GET dan POST /users khusus owner. POST menautkan email Supabase terverifikasi, mencatat audit dan menolak profil duplikat. |
+| Katalog dan bahan | /products, /ingredients. Filter produk menggunakan is_active. Ketersediaan memakai availability. |
+| Kasir dan nota | /sales/checkout, /sales, /sales/{id}, /sales/{id}/void. Checkout menyimpan intent dan memakai UUID yang sama saat diulang. |
+| Resep dan HPP | /products/{id}/recipes, /products/{id}/cost-history, /recipes/{id}, /recipes/{id}/calculate dan /approve. Persetujuan memakai revision dan fingerprint hasil perhitungan. |
+| Operasional | /inventory, /inventory/movements, /inventory/adjustments, /purchases, /purchases/{id}/receive, /purchases/{id}/payments, /production dan /production/{id}/post |
+| Keuangan | /expenses, /expenses/{id}/post, /expenses/{id}/reverse, /expense-categories, /members, /capital, /cash/accounts, /cash/movements |
+| Ringkasan dan laporan | /dashboard, /reports/sales, /reports/profit-loss, /reports/cash-flow, /reports/capital |
+| Pengaturan dan ekspor | PATCH /settings memakai expected_revision. GET /reports/export menghasilkan CSV agregat. Ekspor baris transaksi, produk dan pengeluaran membaca halaman REST hingga selesai. |
 
-Semua path relatif terhadap API_BASE_URL. Respons sukses dibungkus data, dengan 204 untuk operasi tanpa body. Error JSON menggunakan error.code. Aturan stok, harga, HPP, reversal, hak akses dan deduplikasi checkout merupakan tanggung jawab server. Endpoint daftar harus memfilter data kasir di server.
+Setoran modal melalui form memakai bulan tanggal setoran sebagai allocation_period. Pencetakan nota masih menggunakan clipboard.
 
-Profil mengembalikan daftar izin eksplisit seperti products.read, products.write, sales.checkout, sales.read, sales.void, ingredients.read, recipes.write, expenses.read dan reports.sales. Fitur opsional menggunakan daftar features. Profil kasir dapat memuat checkout.payment_methods dan checkout.ktm_discount_per_unit. Selama skema ini belum dikonfirmasi, input operasional yang belum disediakan tetap dinonaktifkan.
+## Pengujian integrasi lokal
 
-Verifikasi staging harus mencakup replay kunci yang sama setelah timeout, 401, 403, konflik harga/stok, pembatasan detail nota per kasir, snapshot HPP, serta tanggal bisnis Asia/Jakarta.
-
-## Pemetaan operasi yang perlu dikonfirmasi di staging
-
-- Modal memakai GET /members dan /cash/accounts untuk pilihan akun serta POST /members dan /capital untuk input. Penyetoran memerlukan konfirmasi pengguna.
-- Pembelian menggunakan POST /purchases, GET /purchases/{id}, dan PATCH /purchases/{id} untuk draf multi-item. Kontrak penerimaan parsial dan pembayaran belum dikunci.
-- Produksi mengirim satu draf ke POST /production. Posting dilakukan melalui POST /production/{id}/post setelah server memberi status DRAFT serta can_post. Detail memakai data daftar yang tersedia.
-- Penyesuaian fisik memakai POST /inventory/adjustments ketika profil owner mengizinkan inventory.adjust dan mode physical_count. Payload menyertakan item_id, unit, physical_quantity, reason, serta version bila tersedia.
-- Pengeluaran memakai daftar expense_categories dari profil dan POST /expenses/{id}/reverse dengan alasan. Laporan baca memakai /reports/profit-loss, /reports/cash-flow dan /reports/capital.
+Jalankan `flutter test --no-pub test/backend_integration_test.dart` dengan Node dan dependensi backend terpasang. Secara default pengujian membaca repo saudara `../teatime_api_be`. Variabel TEATIME_BE_DIR dapat menunjuk lokasi lain. Pengujian membuat database PGlite sementara dan JWT bertanda tangan dengan kunci acak per proses. Pengujian login ke Supabase staging memerlukan konfigurasi dan akun uji tersendiri.

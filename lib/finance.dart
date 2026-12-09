@@ -1,4 +1,4 @@
-﻿import 'expense_detail.dart';
+import 'expense_detail.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -119,6 +119,10 @@ Map<String, WidgetBuilder> financePages(
                   c['id']: c['name'],
           },
         ),
+        if(profile['cash_accounts'] is List) InputSpec('account_id','Akun pembayaran',optional:true,options:{
+          for(final account in (profile['cash_accounts'] as List).whereType<Json>())
+            if(account['opening_confirmed']==true) account['id']:account['name'],
+        }),
         InputSpec('notes', 'Catatan', optional: true),
       ],
       write: can('expenses.write'),
@@ -550,7 +554,7 @@ class _CashBookPageState extends State<CashBookPage> {
       final rows = await widget.api.request(
         'GET',
         'cash/movements',
-        query: {'page': '1', 'limit': '100'},
+        query: {'page': '1', 'limit': '100','from':tanggalApi(period.start),'to':tanggalApi(period.end)},
       );
       result['rows'] = rows is List ? rows.whereType<Json>().toList() : <Json>[];
     } on Exception {

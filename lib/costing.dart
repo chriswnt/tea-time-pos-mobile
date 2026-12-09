@@ -12,6 +12,16 @@ const ingredientFields = [
   InputSpec('purchase_quantity', 'Isi dalam satuan dasar', decimal: true),
 ];
 
+const backendIngredientFields = [
+  InputSpec('name','Nama bahan'),
+  InputSpec('type','Jenis',options:{'RAW':'Bahan baku','PACKAGING':'Kemasan'}),
+  InputSpec('base_unit','Satuan dasar (g/ml/pcs)',units:true),
+  InputSpec('purchase_price','Harga beli (Rp)',number:true),
+  InputSpec('package_qty','Isi kemasan',decimal:true),
+  InputSpec('package_unit','Satuan kemasan'),
+  InputSpec('conversion_factor','Faktor konversi ke satuan dasar',decimal:true,optional:true),
+];
+
 class Recipes extends StatefulWidget {
   const Recipes(this.api, this.product, {super.key, required this.write});
   final Json product;
@@ -59,7 +69,13 @@ class _RecipesState extends State<Recipes> {
         await widget.api.request(
           'POST',
           'recipes/$id/approve',
-          body: {if (calc['version'] != null) 'version': calc['version']},
+          body: {
+            if (calc['version'] != null) 'version': calc['version'],
+            if (calc['revision'] != null) 'expected_revision': calc['revision'],
+            if (calc['proposed_hpp'] != null) 'proposed_hpp': calc['proposed_hpp'],
+            if (calc['calculation_fingerprint'] != null)
+              'expected_fingerprint': calc['calculation_fingerprint'],
+          },
         );
         if (mounted) refresh();
       }

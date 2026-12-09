@@ -1,5 +1,10 @@
 # Changelog
 
+## Integrasi backend lokal, 9 Desember 2026
+
+Penyelarasan izin backend, pengaturan checkout, kontrak operasi, nota, HPP dan laporan. Halaman Pengguna menautkan akun Supabase terverifikasi melalui endpoint owner. Pengaturan mendukung PATCH dengan revision dan ekspor mendukung CSV server.
+
+
 ## 9 Desember 2026 — Redesign lima board final
 
 ### Ditambahkan

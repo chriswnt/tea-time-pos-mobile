@@ -45,7 +45,7 @@ class _CheckoutState extends State<Checkout> {
   Json get policy =>
       widget.profile['checkout'] is Json ? widget.profile['checkout'] : {};
   int get rate =>
-      policy['ktm_discount_per_unit'] is int &&
+      policy['ktm_enabled'] != false && policy['ktm_discount_per_unit'] is int &&
           policy['ktm_discount_per_unit'] >= 0
       ? policy['ktm_discount_per_unit']
       : 0;
@@ -245,7 +245,7 @@ class _CheckoutState extends State<Checkout> {
                         child: SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           value: ktm,
-                          onChanged: busy
+                          onChanged: busy || policy['ktm_enabled'] == false
                               ? null
                               : (v) => setState(() => ktm = v),
                           title: const Text(

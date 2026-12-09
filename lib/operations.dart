@@ -1,4 +1,6 @@
 ﻿import 'inventory.dart';
+import 'backend_api.dart';
+import 'data_view.dart';
 import 'production.dart';
 import 'purchases.dart';
 import 'package:flutter/material.dart';
@@ -56,7 +58,10 @@ Map<String, WidgetBuilder> operationPages(
   if(profile['role']=='owner' && enabled.contains('production') && can('production.read')){
     pages['Produksi']=(_)=>Records(api,'production',const [
       InputSpec('batch_number','Nomor batch'),InputSpec('product_name','Produk'),InputSpec('status','Status'),InputSpec('good_qty','Hasil layak jual'),
-    ],write:false,detail:(row)=>BatchDetail(api,row,post:can('production.post')));
+    ],write:false,detail:(row)=>api is TeaTimeApi ? DataView(
+      api:api,load:()=>api.request('GET',"production/${Uri.encodeComponent(row['id'])}"),
+      builder:(batch,_)=>BatchDetail(api,batch,post:can('production.post')),
+    ) : BatchDetail(api,row,post:can('production.post')));
     if(can('production.write')) pages['Buat draf produksi']=(_)=>ProductionForm(api);
   }
   register('capital', 'capital.read', 'Setoran modal', 'capital', const [

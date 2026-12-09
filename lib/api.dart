@@ -12,11 +12,16 @@ class ApiError implements Exception {
   const ApiError(this.status, this.code);
   final int status;
   final String code;
-  String get message => switch (status) {
-    401 => 'Sesi berakhir. Silakan masuk kembali.',
-    403 => 'Anda tidak memiliki akses.',
-    409 => 'Data berubah. Periksa kembali sebelum melanjutkan.',
-    422 => 'Periksa kembali data yang diisi.',
+  @override
+  String toString() => 'ApiError($status, $code)';
+  String get message => switch ((status, code)) {
+    (404, _) => 'Data atau akun terverifikasi tidak ditemukan.',
+    (409, 'PROFILE_EXISTS') => 'Akun ini sudah terhubung dengan profil staf.',
+    (400, _) => 'Periksa kembali data yang diisi.',
+    (401, _) => 'Sesi berakhir. Silakan masuk kembali.',
+    (403, _) => 'Anda tidak memiliki akses.',
+    (409, _) => 'Data berubah. Periksa kembali sebelum melanjutkan.',
+    (422, _) => 'Periksa kembali data yang diisi.',
     _ => 'Layanan gagal merespons. Silakan coba lagi.',
   };
 }
@@ -52,6 +57,10 @@ class BusinessApi {
       }
       final res = await req.close();
       final raw = await utf8.decoder.bind(res).join();
+      if (res.statusCode == 200 && path == 'reports/export' &&
+          res.headers.contentType?.mimeType == 'text/csv') {
+        return raw;
+      }
       final decoded = raw.isEmpty ? null : jsonDecode(raw);
       if (res.statusCode < 200 || res.statusCode >= 300) {
         final error = decoded is Json ? decoded['error'] : null;
@@ -72,7 +81,6 @@ class BusinessApi {
       try {
         result = await send().timeout(const Duration(seconds: 20));
       } on ApiError catch (e) {
-        if (e.status == 403 && path != 'me') accessDenied.value++;
         if (e.status != 401 || refreshSession == null) rethrow;
         await refreshSession!();
         token = accessToken();
@@ -81,7 +89,8 @@ class BusinessApi {
       }
       if (method != 'GET') changes.value++;
       return result;
-    } on ApiError {
+    } on ApiError catch (e) {
+      if ((e.status == 403 || e.status == 401) && path != 'me') accessDenied.value++;
       rethrow;
     } on Exception {
       throw const ApiError(0, 'UNCONFIRMED');

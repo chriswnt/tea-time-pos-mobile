@@ -19,6 +19,7 @@ class _SaleDetailState extends State<SaleDetail> {
   String get path => 'sales/${Uri.encodeComponent(widget.id)}';
   Future<void> cancel(VoidCallback refresh) async {
     String reason = '';
+    bool refunded = false;
     final accepted = await showDialog<bool>(
       useRootNavigator: false,
       context: context,
@@ -31,6 +32,11 @@ class _SaleDetailState extends State<SaleDetail> {
               children: [
                 const Text(
                   'Server akan membalik dampak penjualan, stok, dan kas sesuai kebijakan.',
+                ),
+                CheckboxListTile(
+                  value: refunded,
+                  title: const Text('Pengembalian dana sudah dikonfirmasi'),
+                  onChanged: (value) => update(() => refunded = value == true),
                 ),
                 TextField(
                   decoration: const InputDecoration(
@@ -57,7 +63,7 @@ class _SaleDetailState extends State<SaleDetail> {
     if (accepted != true || !mounted || busy) return;
     setState(() => busy = true);
     try {
-      await widget.api.request('POST', '$path/void', body: {'reason': reason});
+      await widget.api.request('POST', '$path/void', body: {'reason': reason, 'refund_confirmed': refunded});
       if (mounted) refresh();
     } on ApiError catch (e) {
       if (mounted) {

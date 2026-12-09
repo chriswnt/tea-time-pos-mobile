@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'backend_api.dart';
 import 'costing.dart';
 import 'data_view.dart';
 import 'operations.dart';
@@ -113,14 +114,14 @@ class MorePage extends StatelessWidget {
                     icon: Icons.storefront_outlined,
                     title: 'Pengaturan Usaha',
                     subtitle: 'Nama usaha, zona waktu dan diskon KTM',
-                    onTap: () => push(context, SettingsPage(api: api)),
+                    onTap: () => push(context, SettingsPage(api: api, writable:staff.can('settings.write'))),
                   ),
                 if (staff.role == 'owner')
                   TeaMenuRow(
                     icon: Icons.manage_accounts_outlined,
                     title: 'Manajemen Pengguna',
                     subtitle: 'Peran dan akses staf',
-                    onTap: () => push(context, UsersPage(staff: staff)),
+                    onTap: () => push(context, UsersPage(staff: staff, api:api)),
                   ),
                 if (staff.can('reports.sales') || staff.can('products.read'))
                   TeaMenuRow(
@@ -155,7 +156,7 @@ class MorePage extends StatelessWidget {
                       (_) => Records(
                         api,
                         'ingredients',
-                        ingredientFields,
+                        api is TeaTimeApi ? backendIngredientFields : ingredientFields,
                         write:
                             staff.role == 'owner' &&
                             staff.can('ingredients.write'),
@@ -329,8 +330,40 @@ class ProfilePage extends StatelessWidget {
 }
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.api});
+  const SettingsPage({super.key, required this.api, this.writable=false});
   final BusinessApi api;
+  final bool writable;
+
+  Future<void> edit(BuildContext context, Json settings) async {
+    String name = settings['brand_name'] ?? '';
+    String address = settings['brand_address'] ?? '';
+    int? discount = settings['ktm_discount_per_unit'];
+    final update = await showDialog<Json>(context:context,useRootNavigator:false,builder:(ctx)=>
+      StatefulBuilder(builder:(ctx,setDialogState)=>AlertDialog(
+        title:const Text('Ubah pengaturan usaha'),
+        content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          TextFormField(initialValue:name,maxLength:120,decoration:const InputDecoration(labelText:'Nama usaha'),
+            onChanged:(v)=>setDialogState(()=>name=v.trim())),
+          TextFormField(initialValue:address,maxLength:300,decoration:const InputDecoration(labelText:'Alamat'),
+            onChanged:(v)=>address=v.trim()),
+          TextFormField(initialValue:discount?.toString(),keyboardType:TextInputType.number,
+            decoration:const InputDecoration(labelText:'Diskon KTM per botol (Rp)'),
+            onChanged:(v)=>setDialogState(()=>discount=int.tryParse(v))),
+        ])),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),
+          FilledButton(onPressed:name.isEmpty || (discount ?? -1)<0 ? null : ()=>Navigator.pop(ctx,{
+            'brand_name':name,'brand_address':address,'ktm_discount_per_unit':discount,
+            'expected_revision':settings['revision'],
+          }),child:const Text('Simpan'))],
+      )));
+    if(update==null || !context.mounted) return;
+    try {
+      await api.request('PATCH','settings',body:update);
+      api.accessDenied.value++; // Reload checkout policy and the authenticated workspace.
+    } on ApiError catch(e) {
+      if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));
+    }
+  }
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Pengaturan Usaha')),
@@ -371,7 +404,9 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            const Text(
+            if (writable && settings['revision'] is int)
+              OutlinedButton(onPressed:()=>edit(context,settings),child:const Text('Ubah pengaturan'))
+            else const Text(
               'Pengaturan bisnis dikelola melalui dashboard pengelola. Data di sini mengikuti konfigurasi server.',
               style: TextStyle(fontSize: 11.5, color: Tea.muted),
             ),
@@ -407,7 +442,8 @@ Widget field(String label, String value) => Padding(
 );
 
 class UsersPage extends StatelessWidget {
-  const UsersPage({super.key, required this.staff});
+  const UsersPage({super.key, required this.staff, this.api});
+  final BusinessApi? api;
   final Staff staff;
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -429,6 +465,21 @@ class UsersPage extends StatelessWidget {
               ),
             ],
           ),
+          if(api is TeaTimeApi && staff.can('users.read')) ...[
+            const SectionHeader('Staf Terdaftar'),
+            DataView(api:api,load:() async {
+              final staffList = <Json>[];
+              for(int page=1;;page++) {
+                final rows = await api!.request('GET','users',query:{'page':'$page','limit':'100'}) as List;
+                staffList.addAll(rows.whereType<Json>());
+                if(rows.length<100) return staffList;
+              }
+            },builder:(rows,_)=>TeaMenuGroup(children:[
+              for(final row in rows) TeaMenuRow(icon:Icons.person_outline,title:row['name'],
+                subtitle:"${row['email'] ?? ''} / ${roleLabel(row['role'].toString().toLowerCase())}",
+                badge:TeaPill(row['active']==true?'Aktif':'Nonaktif'),trailing:const SizedBox.shrink()),
+            ])),
+          ],
           const SectionHeader('Peran yang Didukung'),
           TeaMenuGroup(
             children: const [
@@ -457,7 +508,12 @@ class UsersPage extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           OutlinedButton.icon(
-            onPressed: () => showDialog(
+            onPressed: api is TeaTimeApi && staff.can('users.write') ? ()=>
+              Navigator.of(context).push(MaterialPageRoute(builder:(_)=>RecordEditor(api!,'users',const [
+                InputSpec('name','Nama staf'),
+                InputSpec('email','Email akun Supabase terverifikasi'),
+                InputSpec('role','Peran',options:{'CASHIER':'Kasir','FINANCE':'Finance'}),
+              ],null,confirmation:'Hubungkan akun ini dengan peran yang dipilih?'))) : () => showDialog(
               context: context,
               builder: (ctx) => AlertDialog(
                 title: const Text('Tambah Pengguna'),
@@ -490,7 +546,7 @@ class ExportPage extends StatefulWidget {
 }
 
 class _ExportPageState extends State<ExportPage> {
-  String type = 'Riwayat Penjualan';
+  late String type = widget.staff.can('sales.read') ? 'Riwayat Penjualan' : widget.staff.can('products.read') ? 'Produk' : 'Laporan Penjualan';
   String format = 'CSV (kompatibel Excel)';
   DateTimeRange period = periodeBulanIni();
   bool busy = false;
@@ -509,26 +565,39 @@ class _ExportPageState extends State<ExportPage> {
     if (busy) return;
     setState(() => busy = true);
     try {
+      if(type=='Laporan Penjualan' && format.startsWith('CSV')) {
+        final report = await widget.api.request('GET','reports/export',query:{
+          'report':'sales','format':'csv','from':tanggalApi(period.start),'to':tanggalApi(period.end),
+        });
+        if(report is! String) throw const ApiError(0,'INVALID_EXPORT');
+        await Clipboard.setData(ClipboardData(text:report));
+        if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Laporan CSV disalin ke clipboard.')));
+        return;
+      }
+      if(type=='Laporan Penjualan'){
+        final report = await widget.api.request('GET','reports/sales',query:{
+          'from':tanggalApi(period.start),'to':tanggalApi(period.end),
+        });
+        await Clipboard.setData(ClipboardData(text:const JsonEncoder.withIndent('  ').convert(report)));
+        if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Laporan JSON disalin ke clipboard.')));
+        return;
+      }
       final path = switch (type) {
         'Produk' => 'products',
         'Pengeluaran' => 'expenses',
         _ => 'sales',
       };
-      final rows = await widget.api.request(
-        'GET',
-        path,
-        query: {
-          'page': '1',
-          'limit': '100',
+      final list = <Json>[];
+      for (int page = 1; ; page++) {
+        final rows = await widget.api.request('GET', path, query: {
+          'page': '$page', 'limit': '100',
           if (type != 'Produk') 'from': tanggalApi(period.start),
           if (type != 'Produk') 'to': tanggalApi(period.end),
-        },
-      );
-      final list = rows is List
-          ? rows.whereType<Json>().toList()
-          : rows is Json
-          ? [rows]
-          : <Json>[];
+        });
+        if (rows is! List) throw const ApiError(0,'INVALID_EXPORT');
+        list.addAll(rows.whereType<Json>());
+        if (rows.length < 100) break;
+      }
       if (list.isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -591,16 +660,18 @@ class _ExportPageState extends State<ExportPage> {
                   initialValue: type,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Jenis data'),
-                  items: const [
-                    DropdownMenuItem(
+                  items: [
+                    if(widget.api is TeaTimeApi && widget.staff.can('reports.sales'))
+                      const DropdownMenuItem(value:'Laporan Penjualan',child:Text('Laporan Penjualan')),
+                    if(widget.staff.can('sales.read')) const DropdownMenuItem(
                       value: 'Riwayat Penjualan',
                       child: Text('Riwayat Penjualan'),
                     ),
-                    DropdownMenuItem(
+                    if(widget.staff.can('products.read')) const DropdownMenuItem(
                       value: 'Produk',
                       child: Text('Produk'),
                     ),
-                    DropdownMenuItem(
+                    if(widget.staff.can('expenses.read')) const DropdownMenuItem(
                       value: 'Pengeluaran',
                       child: Text('Pengeluaran'),
                     ),

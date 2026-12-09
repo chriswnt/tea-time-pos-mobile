@@ -1,5 +1,10 @@
 # Handoff — Redesign Frontend Tea Time POS
 
+## Integrasi backend lokal, 9 Desember 2026
+
+Untuk menjalankan aplikasi dengan akun nyata, ikuti docs/API_CONTRACT.md. Siapkan konfigurasi lokal di kedua repo, migrasi database staging dan profil owner aktif dengan UUID Supabase Auth yang sama. Pengujian lintas repo menggunakan database dan kunci sementara.
+
+
 Terakhir diperbarui: 9 Desember 2026.
 
 ## Ringkasan

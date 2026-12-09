@@ -370,7 +370,7 @@ class _CartPageState extends State<CartPage> {
   Json get policy =>
       widget.profile['checkout'] is Json ? widget.profile['checkout'] : {};
   int get rate =>
-      policy['ktm_discount_per_unit'] is int &&
+      policy['ktm_enabled'] != false && policy['ktm_discount_per_unit'] is int &&
           policy['ktm_discount_per_unit'] >= 0
       ? policy['ktm_discount_per_unit']
       : 0;

@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'backend_api.dart';
+import 'records.dart';
+import 'package:flutter/material.dart';
 import 'api.dart';
 import 'data_view.dart';
 import 'finance.dart';
@@ -33,10 +35,10 @@ class _PurchaseDraftState extends State<PurchaseDraft> {
         ],onChanged:(v)=>update(()=>ingredient=v)),
         TextField(decoration:const InputDecoration(labelText:'Jumlah dalam satuan dasar'),keyboardType:const TextInputType.numberWithOptions(decimal:true),
           onChanged:(s)=>update(()=>qty=num.tryParse(s.replaceAll(',','.')))),
-        TextField(decoration:const InputDecoration(labelText:'Total biaya item (Rp)'),keyboardType:TextInputType.number,onChanged:(s)=>update(()=>cost=int.tryParse(s))),
+        TextField(decoration:const InputDecoration(labelText:'Harga satuan (Rp)'),keyboardType:TextInputType.number,onChanged:(s)=>update(()=>cost=int.tryParse(s))),
       ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),
         FilledButton(onPressed:ingredient==null||qty==null||!qty!.isFinite||qty!<=0||cost==null||cost!<=0?null:()=>Navigator.pop(ctx,{
-          'ingredient_id':ingredient!['id'],'ingredient_name':ingredient!['name'],'qty':qty,'unit':ingredient!['base_unit'],'line_total':cost,
+          'ingredient_id':ingredient!['id'],'ingredient_name':ingredient!['name'],'qty':qty,'unit':ingredient!['base_unit'],'unit_price':cost,'line_total':(cost! * qty!).round(),
         }),child:const Text('Tambah item'))])));
     if(line!=null && mounted)setState(()=>items.add(line));
   }
@@ -47,7 +49,7 @@ class _PurchaseDraftState extends State<PurchaseDraft> {
     try{
       await widget.api.request(id==null?'POST':'PATCH',id==null?'purchases':'purchases/${Uri.encodeComponent(id)}',body:{
         'supplier':supplier.trim(),'business_date':day,
-        'items':[for(final row in items){'ingredient_id':row['ingredient_id'],'qty':row['qty'],'unit':row['unit'],'line_total':row['line_total']}],
+        'items':[for(final row in items){'ingredient_id':row['ingredient_id'],'qty':row['qty'],'unit':row['unit'],'line_total':row['line_total'], 'unit_price':row['unit_price']}],
       });
       if(mounted)Navigator.pop(context,true);
     }on ApiError catch(e){if(mounted)setState(()=>error=e.message);}
@@ -69,6 +71,28 @@ class _PurchaseDraftState extends State<PurchaseDraft> {
 class PurchaseDetail extends StatelessWidget{
   const PurchaseDetail(this.api,this.id,{super.key,required this.write});
   final BusinessApi api;final String id;final bool write;
+  Future<void> receive(BuildContext context) async {
+    final confirmed=await showDialog<bool>(context:context,useRootNavigator:false,builder:(ctx)=>AlertDialog(
+      title:const Text('Terima pembelian?'),content:const Text('Semua item akan dicatat sebagai stok masuk.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Kembali')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Terima'))]));
+    if(confirmed!=true || !context.mounted) return;
+    try {await api.request('POST','purchases/$id/receive',body:{});}
+    on ApiError catch(e){if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}
+  }
+  Future<void> pay(BuildContext context, Json purchase) async {
+    try {
+      final accounts=await api.request('GET','cash/accounts',query:{'is_active':'true'}) as List;
+      if(!context.mounted) return;
+      final path='purchases/$id/payments';
+      await Navigator.push(context, MaterialPageRoute(builder:(_)=>RecordEditor(api,path,[
+        InputSpec('account_id','Akun pembayaran',options:{
+          for(final account in accounts.whereType<Json>()) if(account['opening_confirmed']==true) account['id']:account['name'],
+        }),
+        ExpenseAmount(),BusinessDate(),InputSpec('reference','Referensi',optional:true),
+      ],null,confirmation:'Konfirmasi pembayaran penuh ${rupiah(purchase['total'])}?')));
+    } on ApiError catch(e){if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));}
+  }
   @override
   Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Detail pembelian')),body:DataView(api:api,
     load:()=>api.request('GET','purchases/${Uri.encodeComponent(id)}'),builder:(p,reload){
@@ -80,7 +104,11 @@ class PurchaseDetail extends StatelessWidget{
           title:Text("${row['ingredient_name']??row['ingredient_id']}"),subtitle:Text("${row['qty']} ${row['unit']} · ${rupiah(row['line_total'])}")),
         ListTile(title:const Text('Total pembelian'),subtitle:Text(rupiah(p['total']))),
         ListTile(title:const Text('Sisa pembayaran'),subtitle:Text(rupiah(p['outstanding_amount']))),
-        if(write && p['status']=='DRAFT' && p['items'] is List)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>PurchaseDraft(api,draft:p))),child:const Text('Ubah draf')),
+        if(api is TeaTimeApi && write && !{'RECEIVED','CANCELLED'}.contains(p['receipt_status']))
+          OutlinedButton(onPressed:()=>receive(context),child:const Text('Terima semua item')),
+        if(api is TeaTimeApi && write && p['receipt_status']!='CANCELLED' && p['payment_status']=='UNPAID')
+          OutlinedButton(onPressed:()=>pay(context,p),child:const Text('Catat pembayaran penuh')),
+        if(write && p['payment_status']!='PAID' && p['status']=='DRAFT' && p['items'] is List)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>PurchaseDraft(api,draft:p))),child:const Text('Ubah draf')),
       ]);
     }));
 }

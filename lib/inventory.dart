@@ -22,7 +22,10 @@ class _StockCountState extends State<StockCount>{
     setState(()=>busy=true);
     try{
       await widget.api.request('POST','inventory/adjustments',body:{
-        'item_id':widget.row['item_id'],'unit':widget.row['unit'],'physical_quantity':count,'reason':reason,
+        'item_id':widget.row['item_id'],'reason':reason,
+        if(widget.row['item_type']!=null)...{
+          'item_type':widget.row['item_type'],'actual_qty':count,'expected_qty':widget.row['balance'],
+        }else...{'unit':widget.row['unit'],'physical_quantity':count},
         if(widget.row['version']!=null)'version':widget.row['version'],
       });
       if(mounted)Navigator.pop(context,true);
