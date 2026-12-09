@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'api.dart';
 import 'data_view.dart';
+import 'ui/tea_design.dart';
 
 class SaleDetail extends StatefulWidget {
   const SaleDetail(this.api, this.id, {super.key, this.allowVoid = false});
@@ -67,67 +69,279 @@ class _SaleDetailState extends State<SaleDetail> {
     }
   }
 
+  TeaTone tone(String? status) => switch (status) {
+    'POSTED' => TeaTone.success,
+    'VOID' => TeaTone.danger,
+    'DRAFT' => TeaTone.warning,
+    _ => TeaTone.neutral,
+  };
+
+  String dateText(Json data) {
+    final raw = '${data['business_date'] ?? ''}';
+    final parsed = DateTime.tryParse(raw);
+    final date = parsed == null ? raw : tanggalPendek(parsed);
+    return '$date · ${data['time'] ?? 'Jam tidak tercatat'}';
+  }
+
+  String receiptText(Json data) {
+    final lines = data['items'] is List
+        ? (data['items'] as List).whereType<Json>()
+        : const <Json>[];
+    return [
+      'Tea Time. - Point of Sale',
+      '${data['invoice'] ?? widget.id}',
+      dateText(data),
+      '',
+      for (final row in lines)
+        '${row['product_name'] ?? 'Produk'} ${row['qty'] ?? ''} x ${rupiah(row['unit_price'])} = ${rupiah(row['line_total'])}',
+      '',
+      'Subtotal: ${rupiah(data['subtotal'])}',
+      if (data['discount_total'] is num)
+        'Diskon: -${rupiah(data['discount_total'])}',
+      'Total: ${rupiah(data['net_total'])}',
+      'Pembayaran: ${data['payment_method'] ?? 'Belum diketahui'}',
+    ].join('\n');
+  }
+
+  Future<void> copyReceipt(Json data) async {
+    await Clipboard.setData(ClipboardData(text: receiptText(data)));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Nota disalin ke clipboard.')),
+    );
+  }
+
+  void printReceipt(Json data) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cetak Nota'),
+        content: const Text(
+          'Pencetakan langsung memerlukan printer yang terhubung ke perangkat. Salin nota untuk dikirim ke printer atau aplikasi lain.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              copyReceipt(data);
+            },
+            child: const Text('Salin Nota'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Nota digital')),
-    body: SafeArea(
-      child: DataView(
-        api: widget.api,
-        load: () => widget.api.request('GET', path),
-        builder: (data, refresh) {
-          if (data is! Json) {
-            return const Center(child: Text('Nota tidak tersedia.'));
-          }
-          final lines = data['items'];
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                'Tea Time.',
-                style: Theme.of(context).textTheme.headlineLarge,
-              ),
-              Text('${data['invoice'] ?? widget.id}'),
-              Text(
-                '${data['business_date'] ?? ''} · ${data['time'] ?? 'Jam tidak tercatat'}',
-              ),
-              ListTile(
-                title: const Text('Status'),
-                subtitle: Text('${data['status'] ?? 'Belum diketahui'}'),
-              ),
-              if (lines is List)
-                for (final row in lines.whereType<Json>())
-                  ListTile(
-                    title: Text('${row['product_name'] ?? 'Produk'}'),
-                    subtitle: Text(
-                      '${row['qty'] ?? '—'} × ${rupiah(row['unit_price'])}',
+    appBar: AppBar(title: const Text('Detail Transaksi')),
+    body: DataView(
+      api: widget.api,
+      load: () => widget.api.request('GET', path),
+      builder: (data, refresh) {
+        if (data is! Json) {
+          return const TeaEmpty(message: 'Nota tidak tersedia.');
+        }
+        final lines = data['items'];
+        final status = data['status'] == null ? null : '${data['status']}';
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          children: [
+            TeaCard(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Expanded(child: Wordmark(size: 28)),
+                      if (data['discount_total'] is num &&
+                          (data['discount_total'] as num) > 0)
+                        const Padding(
+                          padding: EdgeInsets.only(right: 6),
+                          child: TeaPill('KTM', tone: TeaTone.warning),
+                        ),
+                      if (status != null)
+                        TeaPill(status, tone: tone(status)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${data['invoice'] ?? widget.id}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                     ),
-                    trailing: Text(rupiah(row['line_total'])),
                   ),
-              const Divider(),
-              for (final f in const {
-                'subtotal': 'Subtotal',
-                'discount_total': 'Diskon',
-                'net_total': 'Total akhir',
-                'amount_received': 'Uang diterima',
-                'change': 'Kembalian',
-              }.entries)
-                if (data[f.key] != null)
-                  ListTile(
-                    title: Text(f.value),
-                    trailing: Text(rupiah(data[f.key])),
+                  const SizedBox(height: 2),
+                  Text(
+                    dateText(data),
+                    style: const TextStyle(fontSize: 11.5, color: Tea.muted),
                   ),
-              Text(
-                'Pembayaran: ${data['payment_method'] ?? 'Belum diketahui'}',
+                  const Divider(height: 22),
+                  if (lines is List && lines.whereType<Json>().isNotEmpty)
+                    for (final row in lines.whereType<Json>())
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${row['product_name'] ?? 'Produk'}',
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${row['qty'] ?? '—'} × ${rupiah(row['unit_price'])}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Tea.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              rupiah(row['line_total']),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                  else
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Rincian item belum tersedia.',
+                        style: TextStyle(fontSize: 11.5, color: Tea.muted),
+                      ),
+                    ),
+                  const Divider(height: 10),
+                  for (final f in const {
+                    'subtotal': 'Subtotal',
+                    'discount_total': 'Diskon',
+                    'net_total': 'Total akhir',
+                    'amount_received': 'Uang diterima',
+                    'change': 'Kembalian',
+                  }.entries)
+                    if (data[f.key] != null)
+                      ValueLine(
+                        f.value,
+                        f.key == 'discount_total' &&
+                                data[f.key] is num &&
+                                (data[f.key] as num) > 0
+                            ? '−${rupiah(data[f.key])}'
+                            : rupiah(data[f.key]),
+                        strong: f.key == 'net_total',
+                        color: f.key == 'discount_total' ? Tea.green : null,
+                      ),
+                  const Divider(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        const Text(
+                          'Pembayaran',
+                          style: TextStyle(fontSize: 12, color: Tea.muted),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${data['payment_method'] ?? 'Belum diketahui'}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              if (widget.allowVoid && data['status'] == 'POSTED')
-                OutlinedButton(
-                  onPressed: busy ? null : () => cancel(refresh),
-                  child: Text(busy ? 'Memproses…' : 'Batalkan transaksi'),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => copyReceipt(data),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.share_outlined, size: 17),
+                        SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Bagikan',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Tea.brown,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () => printReceipt(data),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.print_outlined, size: 17),
+                        SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Cetak',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (widget.allowVoid && data['status'] == 'POSTED') ...[
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => cancel(refresh),
+                icon: const Icon(Icons.block, size: 18),
+                label: Text(
+                  busy ? 'Memproses…' : 'Batalkan transaksi',
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Tea.red,
+                  side: const BorderSide(color: Tea.red),
+                ),
+              ),
             ],
-          );
-        },
-      ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: refresh,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Muat ulang nota'),
+            ),
+          ],
+        );
+      },
     ),
   );
 }
