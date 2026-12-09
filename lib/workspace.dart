@@ -1,29 +1,22 @@
-﻿import 'operations.dart';
-import 'product_detail.dart';
-import 'costing.dart';
+﻿import 'dashboard.dart';
 import 'finance.dart';
-import 'sales.dart';
+import 'more.dart';
+import 'operations.dart';
 import 'pos.dart';
+import 'products.dart';
+import 'records.dart';
+import 'sales.dart';
+import 'staff.dart';
+import 'ui/tea_design.dart';
 
 import 'package:provider/provider.dart';
-
-import 'records.dart';
 
 import 'package:flutter/material.dart';
 
 import 'api.dart';
-import 'data_view.dart';
+import 'costing.dart';
 
-class Staff {
-  Staff(this.data);
-  final Json data;
-  String get role => '${data['role']}'.toLowerCase();
-  bool can(String permission) =>
-      data['permissions'] is List &&
-      (data['permissions'] as List).contains(permission);
-  bool get finance => role == 'owner' || role == 'finance';
-  bool get cashier => role == 'cashier' || role == 'kasir' || role == 'owner';
-}
+export 'staff.dart' show Staff;
 
 class Workspace extends StatefulWidget {
   const Workspace(this.api, this.staff, this.logout, {super.key});
@@ -36,6 +29,23 @@ class Workspace extends StatefulWidget {
 
 class _WorkspaceState extends State<Workspace> {
   int tab = 0;
+  final Set<int> _visited = {0};
+  List<String> _labels = const [];
+
+  void _select(String label) {
+    final index = _labels.indexOf(label);
+    if (index >= 0) {
+      setState(() {
+        tab = index;
+        _visited.add(index);
+      });
+    }
+  }
+
+  void _pushPage(String title, WidgetBuilder builder) {
+    openTeaBuilder(context, title, builder);
+  }
+
   @override
   Widget build(BuildContext context) {
     final staff = widget.staff, api = widget.api;
@@ -54,170 +64,124 @@ class _WorkspaceState extends State<Workspace> {
         allowVoid: staff.role == 'owner' && staff.can('sales.void'),
       ),
     );
+    final operations = operationPages(api, staff.data, staff.can);
+    final financeAvailable = financePages(
+      api,
+      staff.can,
+      staff.features,
+      staff.data,
+    ).isNotEmpty;
+    final quickLinks = <QuickLink>[
+      if (operations['Persediaan'] != null)
+        QuickLink(
+          icon: Icons.inventory_2_outlined,
+          label: 'Stok',
+          onTap: () => _pushPage('Persediaan', operations['Persediaan']!),
+        ),
+      if (staff.can('products.read') && staff.can('recipes.read'))
+        QuickLink(
+          icon: Icons.calculate_outlined,
+          label: 'HPP',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => HppCalculator(api: api)),
+          ),
+        ),
+      if (operations['Pembelian'] != null)
+        QuickLink(
+          icon: Icons.local_shipping_outlined,
+          label: 'Pembelian',
+          onTap: () => _pushPage('Pembelian', operations['Pembelian']!),
+        ),
+      if (staff.can('sales.read'))
+        QuickLink(
+          icon: Icons.receipt_long_outlined,
+          label: 'Riwayat',
+          onTap: () => _pushPage('Riwayat', (_) => history),
+        ),
+    ];
     final pages = <(String, IconData, Widget)>[
       if (staff.finance && staff.can('dashboard.read'))
-        ('Beranda', Icons.home_outlined, Overview(api, 'dashboard')),
+        (
+          'Beranda',
+          Icons.home_outlined,
+          Dashboard(
+            api: api,
+            staff: staff,
+            quickLinks: quickLinks,
+            onOpenCashier: staff.cashier && staff.can('sales.checkout')
+                ? () => _select('Kasir')
+                : null,
+          ),
+        ),
       if (staff.cashier && staff.can('sales.checkout'))
         (
           'Kasir',
-          Icons.point_of_sale,
-          ChangeNotifierProvider(
-            create: (_) => Cart(),
-            child: Catalog(api, staff.data),
+          Icons.point_of_sale_outlined,
+          TeaScaffold(
+            title: 'Kasir',
+            body: ChangeNotifierProvider(
+              create: (_) => Cart(),
+              child: Catalog(api, staff.data),
+            ),
           ),
         ),
       if (staff.role == 'owner' && staff.can('products.read'))
         (
           'Produk',
           Icons.inventory_2_outlined,
-          Records(
-            api,
-            'products',
-            productFields,
-            write: staff.role == 'owner' && staff.can('products.write'),
-            detail: (row) => ProductDetail(
-              api,
-              row['id'].toString(),
-              edit: staff.can('products.write'),
-              recipes: staff.can('recipes.read'),
-              editRecipe: staff.can('recipes.write'),
-            ),
-          ),
+          ProductsPage(api: api, staff: staff),
         ),
       if (staff.role != 'owner' && staff.can('sales.read'))
-        ('Riwayat', Icons.receipt_long, history),
-      if (staff.finance && financePages(api, staff.can, staff.data['features'] is List ? staff.data['features'] : const [],staff.data).isNotEmpty)
+        (
+          'Riwayat',
+          Icons.receipt_long_outlined,
+          TeaScaffold(title: 'Riwayat', body: history),
+        ),
+      if (staff.finance && financeAvailable)
         (
           'Keuangan',
           Icons.account_balance_wallet_outlined,
-          ModuleMenu(financePages(api, staff.can, staff.data['features'] is List ? staff.data['features'] : const [],staff.data)),
+          FinanceHome(api: api, staff: staff, operations: operations),
         ),
       (
         staff.role == 'owner' ? 'Lainnya' : 'Profil',
         Icons.person_outline,
-        ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              '${staff.data['name'] ?? 'Pengguna'}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Text(staff.role),
-            if (staff.role == 'owner' && staff.can('sales.read'))
-              ListTile(
-                title: const Text('Riwayat'),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('Riwayat')),
-                      body: history,
-                    ),
-                  ),
-                ),
-              ),
-            ListTile(
-              title: const Text('Panduan kasir'),
-              onTap: () => showDialog(
-                useRootNavigator: false,
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Panduan kasir'),
-                  content: const Text(
-                    'Pilih produk di Kasir, periksa jumlah di Keranjang, lalu konfirmasi pembayaran. Jika respons terputus, buka Periksa pembayaran tertunda dan ulangi transaksi yang sama.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Tutup'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (staff.finance && staff.can('ingredients.read'))
-              ListTile(
-                title: const Text('Bahan baku'),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('Bahan baku')),
-                      body: Records(
-                        api,
-                        'ingredients',
-                        ingredientFields,
-                        write:
-                            staff.role == 'owner' &&
-                            staff.can('ingredients.write'),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            if (staff.role == 'owner' && staff.can('recipes.read'))
-              ListTile(
-                title: const Text('Simulasi harga'),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('Simulasi harga')),
-                      body: const Pricing(),
-                    ),
-                  ),
-                ),
-              ),
-            if (staff.role == 'owner' && staff.can('settings.read'))
-              ListTile(
-                title: const Text('Pengaturan bisnis'),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => SettingsView(api)),
-                ),
-              ),
-            if (staff.finance)
-              ...operationPages(api, staff.data, staff.can).entries.map(
-                (e) => ListTile(
-                  title: Text(e.key),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (ctx) => Scaffold(
-                        appBar: AppBar(title: Text(e.key)),
-                        body: e.value(ctx),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            widget.logout,
-          ],
+        MorePage(
+          api: api,
+          staff: staff,
+          history: history,
+          logout: widget.logout,
         ),
       ),
     ];
+    _labels = pages.map((page) => page.$1).toList();
     final index = tab.clamp(0, pages.length - 1);
+    _visited.add(index);
     return Scaffold(
-      appBar: AppBar(title: Text(pages[index].$1)),
-      body: SafeArea(
-        child: IndexedStack(
-          index: index,
-          children: pages.map((p) => p.$3).toList(),
-        ),
+      body: IndexedStack(
+        index: index,
+        children: [
+          for (var i = 0; i < pages.length; i++)
+            if (_visited.contains(i)) pages[i].$3 else const SizedBox.shrink(),
+        ],
       ),
       bottomNavigationBar: pages.length < 2
           ? null
           : NavigationBar(
               selectedIndex: index,
-              onDestinationSelected: (v) => setState(() => tab = v),
+              onDestinationSelected: (value) => setState(() {
+                tab = value;
+                _visited.add(value);
+              }),
               destinations: pages
                   .map(
-                    (p) => NavigationDestination(icon: Icon(p.$2), label: p.$1),
+                    (page) => NavigationDestination(
+                      icon: Icon(page.$2),
+                      label: page.$1,
+                    ),
                   )
                   .toList(),
             ),
     );
   }
 }
-
-
