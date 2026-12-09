@@ -3,6 +3,7 @@ import 'report_sections.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'ui/tea_design.dart';
 
 String rupiah(dynamic value) {
   if (value is! num) return 'Belum dikonfigurasi';
@@ -12,6 +13,61 @@ String rupiah(dynamic value) {
   );
   return '${value < 0 ? '−' : ''}Rp$digits';
 }
+
+const _bulan = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+const _hari = [
+  'Senin',
+  'Selasa',
+  'Rabu',
+  'Kamis',
+  'Jumat',
+  'Sabtu',
+  'Minggu',
+];
+
+String tanggal(DateTime d) =>
+    '${_hari[d.weekday - 1]}, ${d.day} ${_bulan[d.month - 1]} ${d.year}';
+
+String tanggalPendek(DateTime d) => '${d.day} ${_bulan[d.month - 1]} ${d.year}';
+
+String tanggalApi(DateTime d) => d.toIso8601String().substring(0, 10);
+
+DateTime hariIni() {
+  final t = DateTime.now().toUtc().add(const Duration(hours: 7));
+  return DateTime(t.year, t.month, t.day);
+}
+
+DateTimeRange periodeBulanIni([DateTime? now]) {
+  final n = now ?? hariIni();
+  return DateTimeRange(start: DateTime(n.year, n.month), end: n);
+}
+
+String labelPeriode(DateTimeRange period) {
+  final now = hariIni();
+  final yesterday = DateTime(now.year, now.month, now.day - 1);
+  if (period.start == now && period.end == now) return 'Hari ini';
+  if (period.start == yesterday && period.end == yesterday) return 'Kemarin';
+  if (period.start == DateTime(now.year, now.month) && period.end == now) {
+    return 'Bulan ini';
+  }
+  return '${periodeRingkas(period.start)} – ${periodeRingkas(period.end)}';
+}
+
+String periodeRingkas(DateTime d) =>
+    '${d.day} ${_bulan[d.month - 1].substring(0, 3)} ${d.year}';
 
 class DataView extends StatefulWidget {
   const DataView({
@@ -56,18 +112,13 @@ class _DataViewState extends State<DataView> {
     future: result,
     builder: (context, s) {
       if (s.connectionState != ConnectionState.done) {
-        return const Center(child: CircularProgressIndicator());
+        return const TeaLoading();
       }
       if (s.hasError) {
         final e = s.error;
-        return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(e is ApiError ? e.message : 'Tidak dapat memuat data.'),
-              TextButton(onPressed: reload, child: const Text('Coba lagi')),
-            ],
-          ),
+        return TeaErrorView(
+          message: e is ApiError ? e.message : 'Tidak dapat memuat data.',
+          onRetry: reload,
         );
       }
       return widget.builder(s.data, reload);

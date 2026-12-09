@@ -1,6 +1,8 @@
+import 'ui/tea_design.dart';
 import 'workspace.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'api.dart';
@@ -126,18 +128,59 @@ class LogoutButton extends StatelessWidget {
 }
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.onDemo});
+  final VoidCallback? onDemo;
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  static const _rememberKey = 'login.email';
   final form = GlobalKey<FormState>();
   final email = TextEditingController();
   final password = TextEditingController();
+  final store = const FlutterSecureStorage();
   bool visible = false;
   bool busy = false;
+  bool remember = false;
   String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.onDemo != null) {
+      email.text = 'owner@demo.invalid';
+      password.text = 'teatime-demo';
+      remember = true;
+    }
+    restoreRemembered();
+  }
+
+  Future<void> restoreRemembered() async {
+    try {
+      final saved = await store.read(key: _rememberKey);
+      if (!mounted || saved == null || email.text.isNotEmpty) return;
+      setState(() {
+        email.text = saved;
+        remember = true;
+      });
+    } on Exception {
+      return;
+    }
+  }
+
+  Future<void> saveRemembered() async {
+    try {
+      if (remember) {
+        await store.write(key: _rememberKey, value: email.text.trim());
+      } else {
+        await store.delete(key: _rememberKey);
+      }
+    } on Exception {
+      return;
+    }
+  }
+
   @override
   void dispose() {
     email.dispose();
@@ -147,6 +190,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> submit() async {
     if (busy || !form.currentState!.validate()) return;
+    if (widget.onDemo != null) {
+      await saveRemembered();
+      widget.onDemo!();
+      return;
+    }
     setState(() {
       busy = true;
       error = null;
@@ -156,6 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
         email: email.text.trim(),
         password: password.text,
       );
+      await saveRemembered();
     } on Exception {
       if (mounted) {
         setState(
@@ -167,73 +216,178 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Widget label(String text) => Padding(
+    padding: const EdgeInsets.only(left: 2, bottom: 6),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: Tea.brownSoft,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: AutofillGroup(
-              child: Form(
-                key: form,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Tea Time.',
-                      style: TextStyle(fontFamily: 'serif', fontSize: 40),
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Selamat datang kembali',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: email,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.username],
-                      decoration: const InputDecoration(labelText: 'Email'),
-                      validator: (v) =>
-                          RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                              .hasMatch(v?.trim() ?? '')
-                          ? null
-                          : 'Masukkan email yang valid.',
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: password,
-                      obscureText: !visible,
-                      autofillHints: const [AutofillHints.password],
-                      onFieldSubmitted: (_) => submit(),
-                      decoration: InputDecoration(
-                        labelText: 'Kata sandi',
-                        suffixIcon: IconButton(
-                          tooltip: visible
-                              ? 'Sembunyikan kata sandi'
-                              : 'Tampilkan kata sandi',
-                          icon: Icon(
-                            visible ? Icons.visibility_off : Icons.visibility,
-                          ),
-                          onPressed: () => setState(() => visible = !visible),
+            constraints: BoxConstraints(
+              minHeight: constraints.maxHeight - 48,
+              maxWidth: 420,
+            ),
+            child: Center(
+              child: AutofillGroup(
+                child: Form(
+                  key: form,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Wordmark(size: 44),
+                      const SizedBox(height: 34),
+                      const Text(
+                        'Masuk ke Akun',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Cormorant Garamond',
+                          fontSize: 28,
+                          fontWeight: FontWeight.w600,
+                          height: 1.1,
+                          color: Tea.ink,
                         ),
                       ),
-                      validator: (v) =>
-                          v == null || v.isEmpty ? 'Isi kata sandi.' : null,
-                    ),
-                    if (error != null) Text(error!),
-                    const SizedBox(height: 20),
-                    FilledButton(
-                      onPressed: busy ? null : submit,
-                      child: Text(busy ? 'Memproses…' : 'Masuk'),
-                    ),
-                    const Text(
-                      'Aplikasi internal Tea Time',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+                      const SizedBox(height: 22),
+                      label('Email'),
+                      TextFormField(
+                        controller: email,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.username],
+                        decoration: const InputDecoration(
+                          hintText: 'owner@teatime.id',
+                        ),
+                        validator: (v) =>
+                            RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                                .hasMatch(v?.trim() ?? '')
+                            ? null
+                            : 'Masukkan email yang valid.',
+                      ),
+                      const SizedBox(height: 14),
+                      label('Kata Sandi'),
+                      TextFormField(
+                        controller: password,
+                        obscureText: !visible,
+                        autofillHints: const [AutofillHints.password],
+                        onFieldSubmitted: (_) => submit(),
+                        decoration: InputDecoration(
+                          hintText: '••••••••',
+                          suffixIcon: IconButton(
+                            tooltip: visible
+                                ? 'Sembunyikan kata sandi'
+                                : 'Tampilkan kata sandi',
+                            icon: Icon(
+                              visible ? Icons.visibility_off : Icons.visibility,
+                              size: 20,
+                              color: Tea.brownSoft,
+                            ),
+                            onPressed: () =>
+                                setState(() => visible = !visible),
+                          ),
+                        ),
+                        validator: (v) =>
+                            v == null || v.isEmpty ? 'Isi kata sandi.' : null,
+                      ),
+                      const SizedBox(height: 8),
+                      InkWell(
+                        onTap: busy
+                            ? null
+                            : () => setState(() => remember = !remember),
+                        borderRadius: Tea.radiusSmall,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: Checkbox(
+                                  value: remember,
+                                  onChanged: busy
+                                      ? null
+                                      : (v) => setState(
+                                          () => remember = v == true,
+                                        ),
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Ingat saya',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: Tea.brownSoft,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            error!,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Tea.red,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 14),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Tea.brown,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: Tea.brownSoft,
+                          disabledForegroundColor: Colors.white70,
+                        ),
+                        onPressed: busy ? null : submit,
+                        child: Text(busy ? 'Memproses…' : 'Masuk'),
+                      ),
+                      TextButton(
+                        onPressed: () => showDialog(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('Bantuan masuk'),
+                            content: Text(
+                              widget.onDemo != null
+                                  ? 'Masuk dengan akun demo yang telah diisi.'
+                                  : 'Hubungi pengelola usaha untuk pemulihan akses akun.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx),
+                                child: const Text('Tutup'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        child: const Text('Lupa kata sandi?'),
+                      ),
+                      if (widget.onDemo != null)
+                        const Center(
+                          child: Text(
+                            'Demo · data contoh lokal',
+                            style: TextStyle(fontSize: 11, color: Tea.muted),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
