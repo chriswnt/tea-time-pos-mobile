@@ -1,6 +1,8 @@
 ﻿# Hasil dan batas pengujian
 
-Pengujian berjalan pada host Windows menggunakan flutter_test, transport HTTP loopback, penyimpanan aman tiruan, dan data sintetis. Perubahan setiap tahap melewati Flutter analyze dan Flutter test sebelum commit dan push. SHA main di remote diperiksa sebelum tahap berikutnya.
+Pengujian berjalan pada host Windows menggunakan flutter_test, transport HTTP loopback, penyimpanan aman tiruan, dan data sintetis. Perubahan setiap tahap melewati `flutter analyze` dan `flutter test`. Verifikasi visual memakai emulator Android dengan APK debug demo.
+
+## Cakupan otomatis (36 test)
 
 | Skenario | Bukti |
 |---|---|
@@ -20,26 +22,31 @@ Pengujian berjalan pada host Windows menggunakan flutter_test, transport HTTP lo
 | Tanggal pengeluaran, nominal, kontribusi negatif, tren dengan nilai kosong | finance_test, pricing_test, report_sections_test |
 | Alur katalog hingga keranjang pada 320, 360, 390, 640 dp dengan teks 200% | layout_test |
 | Format rupiah dan pembatasan peran | workspace_test |
+| Beranda demo, checkout QRIS, diskon KTM, tambah produk, single-appbar | redesign_test |
 
-Jalankan flutter test untuk seluruh suite. Untuk mereproduksi gambar dokumentasi pada Windows, jalankan flutter test --dart-define=CAPTURE_SCREEN=true test/layout_test.dart. Gambar berasal dari renderer Flutter dan memakai font sistem saat pengambilan.
+Jalankan `flutter test` untuk seluruh suite. Untuk mereproduksi `docs/catalog-demo.png`, jalankan `flutter test --dart-define=CAPTURE_SCREEN=true test/layout_test.dart`.
 
-## Instalasi Android
+## Verifikasi manual pada emulator (9 Desember 2026)
 
-APK release lokal berhasil dipasang pada emulator Android 35 x86_64. Android melaporkan cold start berhasil dalam 1.677 ms dan pemeriksaan UI menemukan “Tea Time.”, “Point of Sale” dan “Layanan belum dikonfigurasi”. Build menggunakan debug signing lokal tanpa konfigurasi layanan. [Tangkapan layar emulator](android-setup.png)
+APK debug dipasang di `emulator-5580` (Android, override 780x1688, density 320). Alur yang dijalankan dan diambil screenshot-nya:
 
-SHA-256 APK yang dipasang adalah `8718501adcfc6165790d28e1309ebee02f5baa0e464d717186fed09c6e1e72ae`.
+1. Splash dan login demo (`01-login.png`).
+2. Beranda dengan ringkasan pendapatan, metrik, CTA, akses cepat (`02-beranda.png`).
+3. Notifikasi dengan filter dan peringatan stok (`03-notifikasi.png`).
+4. Laporan penjualan dengan grafik dan metode pembayaran (`04-analitik.png`).
+5. Kasir, keranjang, KTM, checkout, metode pembayaran, pembayaran tunai, sukses, nota (`05`–`13`).
+6. Produk, detail, resep, HPP (`14`–`17`).
+7. Keuangan, buku kas, modal, laba rugi, arus kas (`18`, `19`, `26`, `35`, `36`).
+8. Lainnya, profil, pengguna, ekspor, bantuan, tentang (`20`, `27`–`31`).
+9. Persediaan, pembelian, produksi, pengeluaran, riwayat, bahan baku (`22`–`25`, `33`, `34`).
+10. Form tambah produk (`32`).
+
+Pembayaran tunai Rp30.000 dengan uang Rp50.000 menghasilkan kembalian Rp20.000 dan transaksi `TRX-00244` berstatus POSTED; keranjang dikosongkan setelah sukses. Ekspor menyalin CSV ke clipboard dan menampilkan snackbar.
 
 ## Belum diverifikasi
 
-Backend staging, OpenAPI final, akun uji, perangkat Android fisik, dan umpan balik owner belum tersedia saat pengujian. Uji perangkat harus mencakup restore sesi Supabase, alur pembayaran terputus, perubahan stok bersamaan, snapshot, pemindahan kas, dan konfirmasi operator. APK lokal tanpa konfigurasi hanya menampilkan status penyiapan.
+Backend staging, OpenAPI final, akun uji, perangkat Android fisik, printer thermal, dan umpan balik owner belum tersedia. Uji perangkat harus mencakup restore sesi Supabase, alur pembayaran terputus, perubahan stok bersamaan, snapshot, pemindahan kas, dan konfirmasi operator.
 
 ## Pekerjaan tersisa
 
-Pencocokan field/permission terhadap API, konfirmasi sumber kategori pengeluaran dan validasi lintas modul masih perlu dituntaskan. Penerimaan dan pembayaran pembelian, validasi posting produksi/stok/modal pada backend, rekonsiliasi agregat laporan P1, unggahan lampiran, ekspor, administrasi pengguna dan rekonsiliasi P2 belum dirilis. UAT pemilik dan kasir serta signing distribusi masih terbuka.
-
-
-
-
-
-
-
+Pencocokan field/permission terhadap API, konfirmasi endpoint pengaturan/pengguna/ekspor, validasi lintas modul, dan integrasi cetak masih terbuka. Lihat `docs/TASKS.md`.

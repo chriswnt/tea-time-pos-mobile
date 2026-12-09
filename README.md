@@ -2,6 +2,8 @@
 
 Aplikasi kasir internal berbasis Flutter untuk Android. Kasir memilih produk, meninjau keranjang dan mengonfirmasi pembayaran. Owner mengelola katalog, bahan, resep, HPP dan pengeluaran sesuai izin profil. Pengelola repo: chriswnt.
 
+Tampilan mengikuti lima board final di `docs/design-references/`. Screenshot hasil emulator ada di `docs/ui-review/`.
+
 ## Menjalankan aplikasi
 
 Siapkan Flutter dengan Dart 3.13.2 atau kompatibel, Android SDK, dan emulator atau perangkat dengan USB debugging. Jalankan dari direktori proyek.
@@ -11,7 +13,7 @@ flutter pub get
 flutter run --dart-define=DEV_MOCK=true
 ```
 
-Mode pengembangan menyediakan katalog sintetis, CRUD produk dalam memori, pencarian, keranjang dan ringkasan kosong. Perubahan hilang saat aplikasi dimulai ulang. Pembayaran demo dinonaktifkan. Flag preview hanya berlaku pada debug build.
+Mode pengembangan menyediakan data sintetis di memori: katalog, keranjang, checkout simulasi, produk, bahan, resep/HPP, keuangan, pembelian, produksi, inventaris, modal, buku kas, laporan, pengaturan, dan ekspor. Perubahan hilang saat aplikasi dimulai ulang. Flag preview hanya berlaku pada debug build.
 
 Untuk koneksi layanan, buat file lokal yang diabaikan Git bernama `.env.staging.json`. Isi tiga nilai publik `API_BASE_URL`, `SUPABASE_URL`, dan `SUPABASE_ANON_KEY`. Base URL bisnis harus mencakup prefix versi. Gunakan kunci publishable Supabase khusus aplikasi klien.
 
@@ -24,17 +26,29 @@ flutter build apk --release --dart-define-from-file=.env.staging.json
 
 APK berada di `build/app/outputs/flutter-apk/app-release.apk`. Build tanpa konfigurasi membuka layar penyiapan. Template Android saat ini memakai debug signing untuk build lokal. Distribusi produksi memerlukan signing milik owner.
 
+## Verifikasi visual
+
+```sh
+flutter build apk --debug --dart-define=DEV_MOCK=true
+adb -s emulator-5580 install -r build/app/outputs/flutter-apk/app-debug.apk
+python tools/ui_review.py "tap=Masuk" cap=02-beranda
+python tools/ui_review.py list
+```
+
+`tools/ui_review.py` mendukung `tap=<label>`, `type=<teks>`, `back`, `down`, `list`, dan `cap=<nama>`. Atur `ADB_SERIAL` bila perangkat bukan `emulator-5580`.
+
 ## Arsitektur dan cakupan
 
 Supabase Auth menangani login dan pembaruan sesi. Sesi dan permintaan pembayaran tertunda disimpan menggunakan penyimpanan aman platform. Client REST mengirim Bearer token ke API bisnis. Provider menyimpan keranjang selama perpindahan tab. Transaksi dikonfirmasi dari respons server. Modul baca P1 tampil mengikuti feature flag dan izin.
 
 | Area | Tersedia di frontend |
 |---|---|
-| Akun dan akses | Login, pemulihan sesi, profil, pencabutan izin dan keluar |
-| Penjualan | Katalog, keranjang, diskon KTM terkonfigurasi, tunai, QRIS/transfer terkonfirmasi, retry idempotent, nota, riwayat, void |
+| Akun dan akses | Login, "Ingat saya", pemulihan sesi, profil, pencabutan izin dan keluar |
+| Penjualan | Katalog, keranjang, diskon KTM, tunai, QRIS/transfer, retry idempotent, nota, bagikan/cetak, riwayat, void |
 | Master dan biaya | CRUD produk/bahan, detail produk, draf dan versi resep, kalkulasi/persetujuan HPP, simulasi harga |
-| Keuangan | Draf dan pembalikan pengeluaran, kategori dari profil, filter periode, ringkasan penjualan, tren, produk terlaris dan metode pembayaran |
-| Operasi | Saldo dan mutasi stok, hitung fisik, draf pembelian, draf dan posting produksi, kontribusi modal, anggota, buku kas, serta laporan laba rugi dan arus kas sesuai konfigurasi server |
+| Keuangan | Ringkasan kas, buku kas, modal, draf dan pembalikan pengeluaran, laba rugi, arus kas, laporan penjualan |
+| Operasi | Persediaan, mutasi stok, hitung fisik, draf pembelian, draf dan posting produksi, kontribusi modal, anggota |
+| Utilitas | Notifikasi, pengaturan usaha (baca), manajemen pengguna (info), ekspor CSV/JSON ke clipboard, bantuan, tentang |
 
 Integrasi staging, transaksi antarledger, persetujuan owner dan instalasi perangkat fisik belum diverifikasi. Lihat rincian skenario dan keterbatasan dalam [catatan pengujian](docs/TESTING.md). Kontrak backend pendamping `tea-time-pos-api` masih memerlukan pencocokan. [Pemetaan API](docs/API_CONTRACT.md)
 
@@ -46,7 +60,4 @@ Tangkapan widget Flutter pada viewport 390 dp menggunakan katalog sintetis. [Buk
 
 ![Halaman kasir dengan pencarian, pengatur jumlah dan keranjang](docs/catalog-demo.png)
 
-[Panduan kasir dan owner](docs/GUIDE.md) · [Pedoman UI](docs/UI_GUIDELINES.md)
-
-
-
+[Panduan kasir dan owner](docs/GUIDE.md) · [Pedoman UI](docs/UI_GUIDELINES.md) · [Handoff](docs/HANDOFF.md) · [Konteks proyek](docs/PROJECT_CONTEXT.md)
