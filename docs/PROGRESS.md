@@ -32,3 +32,22 @@
 ## Status dokumentasi
 
 - `AGENTS.md`, `docs/HANDOFF.md`, `docs/PROJECT_CONTEXT.md`, `docs/PROGRESS.md`, `docs/TASKS.md`, `docs/CHANGELOG.md`, `docs/UI_GUIDELINES.md` diperbarui pada milestone ini.
+
+## Commit milestone (12 commit sesi redesign)
+
+| Commit | Isi |
+|---|---|
+| `b82b0bb` | Design system dan login |
+| `341601b` | Beranda, notifikasi, analitik |
+| `26e0b6d` | Kasir, keranjang, checkout |
+| `8407ab4` | Nota, bagikan/cetak, void |
+| `3f26579` | Produk, detail, resep, HPP |
+| `3faa714` | Keuangan, buku kas, modal, laporan |
+| `7d2e968` | Lainnya, profil, pengaturan, pengguna, ekspor, bantuan |
+| `262eed5` | Workspace lima tab dan lazy state |
+| `b2f0de4` | Records dan form operasional |
+| `550d69b` | Regression test dan tooling review |
+| `99b0734` | Data demo sintetis |
+| `2009279` / `80c786f` | Dokumentasi, board, 36 screenshot |
+
+Repository kini berisi 43 commit pada `main`. Tidak ada remote sehingga push belum dapat dilakukan.
