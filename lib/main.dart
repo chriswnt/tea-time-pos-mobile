@@ -1,3 +1,5 @@
+import 'ui/tea_design.dart';
+export 'ui/tea_design.dart' show teaTheme;
 import 'development.dart';
 
 import 'package:flutter/foundation.dart';
@@ -86,25 +88,3 @@ class BootstrapScreen extends StatelessWidget {
 }
 
 const developmentPreview = kDebugMode && bool.fromEnvironment('DEV_MOCK');
-
-ThemeData teaTheme() {
-  const colors = ColorScheme.light(
-    primary: Color(0xff503729),
-    secondary: Color(0xffede1c8),
-    onSecondary: Color(0xff503729),
-    tertiary: Color(0xffe7cb16),
-    onTertiary: Color(0xff503729),
-    surface: Colors.white,
-    onSurface: Color(0xff26231f),
-    outlineVariant: Color(0xffe5dfd5),
-    error: Color(0xffc14444),
-  );
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: colors,
-    scaffoldBackgroundColor: const Color(0xfffaf7f0),
-    inputDecorationTheme: const InputDecorationTheme(
-      border: OutlineInputBorder(),
-    ),
-  );
-}
