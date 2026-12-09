@@ -4,6 +4,7 @@ import 'api.dart';
 import 'costing.dart';
 import 'data_view.dart';
 import 'records.dart';
+import 'ui/tea_design.dart';
 
 class ProductDetail extends StatelessWidget {
   const ProductDetail(
@@ -25,57 +26,81 @@ class ProductDetail extends StatelessWidget {
       load: () => api.request('GET', 'products/${Uri.encodeComponent(id)}'),
       builder: (p, reload) {
         if (p is! Json) {
-          return const Center(child: Text('Produk tidak tersedia.'));
+          return const TeaEmpty(message: 'Produk tidak tersedia.');
         }
+        final active = p['is_active'] != false;
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
-            const Icon(Icons.local_drink_outlined, size: 48),
-            Text(
-              '${p['name']}',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            Text(rupiah(p['selling_price'])),
-            Text(
-              p['is_active'] == true
-                  ? 'Aktif'
-                  : p['is_active'] == false
-                  ? 'Nonaktif'
-                  : 'Status belum tersedia',
-            ),
-            if (p['sku'] != null)
-              ListTile(title: const Text('SKU'), subtitle: Text('${p['sku']}')),
-            if (p['size_ml'] != null)
-              ListTile(
-                title: const Text('Volume'),
-                subtitle: Text("${p['size_ml']} ml"),
+            TeaCard(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                children: [
+                  const ProductThumb(size: 68),
+                  const SizedBox(height: 12),
+                  Text(
+                    '${p['name']}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    rupiah(p['selling_price']),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Tea.brown,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TeaPill(
+                    active ? 'Aktif' : 'Nonaktif',
+                    tone: active ? TeaTone.success : TeaTone.neutral,
+                  ),
+                ],
               ),
-            ListTile(
-              title: const Text('Stok tersedia'),
-              subtitle: Text(
-                "${p['available_stock'] ?? 'Belum dikonfigurasi'}",
+            ),
+            const SectionHeader('Informasi Produk'),
+            TeaCard(
+              child: Column(
+                children: [
+                  if (p['sku'] != null)
+                    ValueLine('SKU', '${p['sku']}'),
+                  if (p['size_ml'] != null)
+                    ValueLine('Volume', '${p['size_ml']} ml'),
+                  if (p['category'] != null)
+                    ValueLine('Kategori', '${p['category']}'),
+                  ValueLine(
+                    'Stok tersedia',
+                    '${p['available_stock'] ?? 'Belum dikonfigurasi'}',
+                  ),
+                  if (recipes)
+                    ValueLine(
+                      'HPP aktif',
+                      p['active_hpp'] == null
+                          ? 'Belum disetujui'
+                          : rupiah(p['active_hpp']),
+                    ),
+                ],
               ),
             ),
+            const SizedBox(height: 16),
             if (recipes)
-              ListTile(
-                title: const Text('HPP aktif'),
-                subtitle: Text(
-                  p['active_hpp'] == null
-                      ? 'Belum disetujui'
-                      : rupiah(p['active_hpp']),
-                ),
-              ),
-            if (recipes)
-              OutlinedButton(
+              OutlinedButton.icon(
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => Recipes(api, p, write: editRecipe),
                   ),
                 ),
-                child: const Text('Resep dan riwayat HPP'),
+                icon: const Icon(Icons.menu_book_outlined, size: 18),
+                label: const Text('Resep dan Riwayat HPP'),
               ),
-            if (edit)
+            if (edit) ...[
+              const SizedBox(height: 8),
               FilledButton(
                 onPressed: () => Navigator.push(
                   context,
@@ -84,44 +109,17 @@ class ProductDetail extends StatelessWidget {
                         RecordEditor(api, 'products', productFields, p),
                   ),
                 ),
-                child: const Text('Ubah produk'),
+                child: const Text('Ubah Produk'),
               ),
+            ],
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: reload,
+              child: const Text('Muat ulang'),
+            ),
           ],
         );
       },
-    ),
-  );
-}
-
-class SettingsView extends StatelessWidget {
-  const SettingsView(this.api, {super.key});
-  final BusinessApi api;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Pengaturan bisnis')),
-    body: DataView(
-      api: api,
-      load: () => api.request('GET', 'settings'),
-      builder: (data, refresh) => ListView(
-        children: [
-          for (final entry in const {
-            'business_name': 'Nama usaha',
-            'timezone': 'Zona waktu',
-            'ktm_discount_per_unit': 'Diskon KTM per botol',
-          }.entries)
-            ListTile(
-              title: Text(entry.value),
-              subtitle: Text(
-                data is Json && data[entry.key] != null
-                    ? entry.key == 'ktm_discount_per_unit'
-                          ? rupiah(data[entry.key])
-                          : data[entry.key].toString()
-                    : 'Belum dikonfigurasi',
-              ),
-            ),
-          TextButton(onPressed: refresh, child: const Text('Muat ulang')),
-        ],
-      ),
     ),
   );
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'data_view.dart';
 import 'records.dart';
+import 'ui/tea_design.dart';
 
 const ingredientFields = [
   InputSpec('name', 'Nama bahan'),
@@ -70,51 +71,225 @@ class _RecipesState extends State<Recipes> {
     }
   }
 
+  Future<void> openDraft([Json? draft]) async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RecipeDraft(
+          widget.api,
+          draft == null
+              ? path
+              : 'recipes/${Uri.encodeComponent(draft['id'].toString())}',
+          draft: draft,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('${widget.product['name']} · Resep')),
+    appBar: AppBar(
+      title: const Text('Resep Produksi'),
+      actions: [
+        if (widget.write)
+          IconButton(
+            tooltip: 'Buat resep',
+            onPressed: openDraft,
+            icon: const Icon(Icons.add, size: 22),
+          ),
+        const SizedBox(width: 4),
+      ],
+    ),
     body: DataView(
       api: widget.api,
       load: () => widget.api.request('GET', path),
-      builder: (data, refresh) => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (widget.write)
-            FilledButton(
-              onPressed: () async {
-                final saved = await Navigator.push<bool>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => RecipeDraft(widget.api, path),
+      builder: (data, refresh) {
+        final rows = (data is List ? data : const [])
+            .whereType<Json>()
+            .toList();
+        final approved = rows.where((r) => r['status'] == 'APPROVED').toList();
+        final current = approved.isNotEmpty
+            ? approved.first
+            : (rows.isNotEmpty ? rows.first : null);
+        final items = current?['items'] is List
+            ? (current!['items'] as List).whereType<Json>().toList()
+            : <Json>[];
+        final hpp = current?['unit_cost'];
+        Json? draft;
+        for (final row in rows) {
+          if (row['status'] == 'DRAFT' && row['id'] is String) {
+            draft = row;
+            break;
+          }
+        }
+        if (current != null &&
+            current['status'] == 'DRAFT' &&
+            current['id'] is String) {
+          draft = current;
+        }
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          children: [
+            TeaCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const ProductThumb(size: 46),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${widget.product['name']}',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              current == null
+                                  ? 'Resep belum tersedia'
+                                  : '${rupiah(hpp)} per botol',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: Tea.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (current != null)
+                        TeaPill(
+                          '${current['status'] ?? '—'}',
+                          tone: current['status'] == 'APPROVED'
+                              ? TeaTone.success
+                              : TeaTone.warning,
+                        ),
+                    ],
                   ),
-                );
-                if (saved == true && mounted) refresh();
-              },
-              child: const Text('Buat draf resep'),
-            ),
-          if (data is! List || data.isEmpty)
-            const Text('Belum ada versi resep.'),
-          if (data is List)
-            for (final row in data.whereType<Json>())
-              ListTile(
-                title: Text(
-                  'Versi ${row['version'] ?? '—'} · ${row['status'] ?? '—'}',
-                ),
-                subtitle: Text(
-                  '${rupiah(row['unit_cost'])} · ${row['effective_date'] ?? 'Tanggal belum tersedia'}',
-                ),
-                trailing: widget.write && row['status'] == 'DRAFT' && row['id'] is String && row['items'] is List
-                    ? IconButton(tooltip: 'Ubah draf', icon: const Icon(Icons.edit_outlined),
-                        onPressed: () => Navigator.push(context, MaterialPageRoute(
-                          builder: (_) => RecipeDraft(widget.api, 'recipes/${Uri.encodeComponent(row['id'])}', draft: row),
-                        )))
-                    : null,
-                onTap: widget.write && row['status'] == 'DRAFT'
-                    ? () => action(row, refresh)
-                    : null,
+                  const Divider(height: 24),
+                  const Text(
+                    'Komposisi',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  if (items.isEmpty)
+                    const Text(
+                      'Komposisi bahan belum tersedia dari server.',
+                      style: TextStyle(fontSize: 11.5, color: Tea.muted),
+                    )
+                  else
+                    for (final item in items)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${item['ingredient_name'] ?? item['name'] ?? item['ingredient_id']}',
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
+                            ),
+                            Text(
+                              '${item['qty'] ?? '—'} ${item['unit'] ?? ''}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  if (current?['yield_qty'] != null) ...[
+                    const Divider(height: 22),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Hasil batch',
+                            style: TextStyle(fontSize: 12, color: Tea.muted),
+                          ),
+                        ),
+                        Text(
+                          '${current!['yield_qty']} botol',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
               ),
-        ],
-      ),
+            ),
+            const SizedBox(height: 14),
+            if (widget.write)
+              FilledButton.icon(
+                onPressed: () => openDraft(draft),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text(draft == null ? 'Buat Resep' : 'Edit Resep'),
+              ),
+            if (widget.write && draft != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => action(draft!, refresh),
+                icon: const Icon(Icons.calculate_outlined, size: 18),
+                label: const Text('Hitung & Setujui HPP'),
+              ),
+            ],
+            const SectionHeader('Versi Resep'),
+            if (rows.isEmpty)
+              const Text(
+                'Belum ada versi resep.',
+                style: TextStyle(fontSize: 12, color: Tea.muted),
+              )
+            else
+              TeaMenuGroup(
+                children: [
+                  for (final row in rows)
+                    TeaMenuRow(
+                      icon: Icons.menu_book_outlined,
+                      title: 'Versi ${row['version'] ?? '—'}',
+                      subtitle:
+                          '${rupiah(row['unit_cost'])} · ${row['effective_date'] ?? 'Tanggal belum tersedia'}',
+                      badge: TeaPill(
+                        '${row['status'] ?? '—'}',
+                        tone: row['status'] == 'APPROVED'
+                            ? TeaTone.success
+                            : TeaTone.warning,
+                      ),
+                      trailing: widget.write &&
+                              row['status'] == 'DRAFT' &&
+                              row['id'] is String &&
+                              row['items'] is List
+                          ? IconButton(
+                              tooltip: 'Ubah draf',
+                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              onPressed: () => openDraft(row),
+                            )
+                          : null,
+                      onTap: widget.write && row['status'] == 'DRAFT'
+                          ? () => action(row, refresh)
+                          : null,
+                    ),
+                ],
+              ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: refresh,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Muat ulang'),
+            ),
+          ],
+        );
+      },
     ),
   );
 }
@@ -290,4 +465,268 @@ class _PricingState extends State<Pricing> {
       ],
     );
   }
+}
+
+class HppCalculator extends StatefulWidget {
+  const HppCalculator({super.key, required this.api});
+  final BusinessApi api;
+  @override
+  State<HppCalculator> createState() => _HppCalculatorState();
+}
+
+class _HppCalculatorState extends State<HppCalculator> {
+  String? productId;
+  Json? calculated;
+  bool busy = false;
+  String? error;
+
+  Future<List<Json>> loadProducts() async {
+    final rows = await widget.api.request(
+      'GET',
+      'products',
+      query: {'page': '1', 'limit': '100'},
+    );
+    if (rows is! List) throw const FormatException();
+    return rows.whereType<Json>().toList();
+  }
+
+  Future<void> calculate(Json row) async {
+    if (busy || row['id'] is! String) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await widget.api.request(
+        'POST',
+        'recipes/${Uri.encodeComponent(row['id'].toString())}/calculate',
+        body: {},
+      );
+      if (result is Json) {
+        setState(() => calculated = result);
+      } else {
+        setState(() => error = 'Hasil perhitungan tidak dikenali.');
+      }
+    } on ApiError catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Hitung HPP')),
+    body: DataView(
+      api: widget.api,
+      load: loadProducts,
+      builder: (data, reload) {
+        final rows = (data is List ? data : const [])
+            .whereType<Json>()
+            .where((p) => p['id'] is String)
+            .toList();
+        if (productId == null && rows.isNotEmpty) {
+          final first = rows.first['id'].toString();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() => productId = first);
+          });
+        }
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          children: [
+            TeaCard(
+              child: DropdownButtonFormField<String>(
+                initialValue: productId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Produk'),
+                hint: const Text('Pilih produk'),
+                items: [
+                  for (final row in rows)
+                    DropdownMenuItem(
+                      value: row['id'].toString(),
+                      child: Text('${row['name'] ?? 'Produk'}'),
+                    ),
+                ],
+                onChanged: (value) => setState(() {
+                  productId = value;
+                  calculated = null;
+                  error = null;
+                }),
+              ),
+            ),
+            if (rows.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 14),
+                child: Text(
+                  'Belum ada produk yang dapat dihitung.',
+                  style: TextStyle(fontSize: 12, color: Tea.muted),
+                ),
+              ),
+            if (productId != null) ...[
+              const SizedBox(height: 14),
+              DataView(
+                api: widget.api,
+                key: ValueKey(productId),
+                load: () => widget.api.request(
+                  'GET',
+                  'products/${Uri.encodeComponent(productId!)}/recipes',
+                ),
+                builder: (data, refresh) {
+                  final recipes = (data is List ? data : const [])
+                      .whereType<Json>()
+                      .toList();
+                  if (recipes.isEmpty) {
+                    return const TeaEmpty(
+                      icon: Icons.menu_book_outlined,
+                      message: 'Belum ada resep untuk produk ini.',
+                    );
+                  }
+                  final approved = recipes
+                      .where((r) => r['status'] == 'APPROVED')
+                      .toList();
+                  final row = approved.isNotEmpty
+                      ? approved.first
+                      : recipes.first;
+                  final items = row['items'] is List
+                      ? (row['items'] as List).whereType<Json>().toList()
+                      : <Json>[];
+                  final unitCost = calculated?['unit_cost'] ?? row['unit_cost'];
+                  final yieldQty = row['yield_qty'];
+                  final totalCost =
+                      calculated?['total_cost'] ??
+                      row['total_cost'] ??
+                      (unitCost is num && yieldQty is num
+                          ? unitCost * yieldQty
+                          : null);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TeaCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text(
+                              'HPP per botol',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: Tea.muted,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                unitCost is num ? rupiah(unitCost) : '—',
+                                style: const TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const Divider(height: 24),
+                            ValueLine(
+                              'Total bahan baku',
+                              totalCost is num ? rupiah(totalCost) : '—',
+                            ),
+                            ValueLine(
+                              'Hasil batch',
+                              yieldQty is num ? '$yieldQty botol' : '—',
+                            ),
+                            ValueLine(
+                              'Status resep',
+                              '${row['status'] ?? 'Belum tersedia'}',
+                            ),
+                            if (items.isNotEmpty) ...[
+                              const Divider(height: 24),
+                              const Text(
+                                'Rincian bahan',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              for (final item in items)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          '${item['ingredient_name'] ?? item['name'] ?? item['ingredient_id']}',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '${item['qty'] ?? '—'} ${item['unit'] ?? ''}',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                            if (error != null) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                error!,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Tea.red,
+                                ),
+                              ),
+                            ],
+                            if (row['status'] == 'DRAFT' &&
+                                row['id'] is String) ...[
+                              const SizedBox(height: 14),
+                              FilledButton(
+                                onPressed: busy ? null : () => calculate(row),
+                                child: Text(
+                                  busy ? 'Menghitung…' : 'Hitung HPP',
+                                ),
+                              ),
+                              if (calculated?['can_approve'] == true)
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 8),
+                                  child: Text(
+                                    'HPP sudah dapat disetujui dari halaman resep.',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Tea.green,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: refresh,
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Muat ulang resep'),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
+            const SizedBox(height: 4),
+            OutlinedButton.icon(
+              onPressed: reload,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Muat ulang produk'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }
