@@ -33,16 +33,20 @@ Supabase Auth menangani login dan pembaruan sesi. Sesi dan permintaan pembayaran
 | Akun dan akses | Login, pemulihan sesi, profil, pencabutan izin dan keluar |
 | Penjualan | Katalog, keranjang, diskon KTM terkonfigurasi, tunai, QRIS/transfer terkonfirmasi, retry idempotent, nota, riwayat, void |
 | Master dan biaya | CRUD produk/bahan, detail produk, draf dan versi resep, kalkulasi/persetujuan HPP, simulasi harga |
-| Keuangan | Draf pengeluaran, filter periode, ringkasan penjualan, tren, produk terlaris dan metode pembayaran |
-| Operasi | Daftar persediaan, mutasi stok, pembelian, produksi, setoran modal, anggota, dan buku kas dengan akses baca |
+| Keuangan | Draf dan pembalikan pengeluaran, kategori dari profil, filter periode, ringkasan penjualan, tren, produk terlaris dan metode pembayaran |
+| Operasi | Saldo dan mutasi stok, hitung fisik, draf pembelian, draf dan posting produksi, kontribusi modal, anggota, buku kas, serta laporan laba rugi dan arus kas sesuai konfigurasi server |
 
-Integrasi staging, transaksi antarledger, persetujuan owner dan instalasi perangkat belum diverifikasi. Lihat rincian skenario dan keterbatasan dalam [catatan pengujian](docs/TESTING.md). Kontrak backend pendamping `tea-time-pos-api` masih memerlukan pencocokan. [Pemetaan API](docs/API_CONTRACT.md)
+Integrasi staging, transaksi antarledger, persetujuan owner dan instalasi perangkat fisik belum diverifikasi. Lihat rincian skenario dan keterbatasan dalam [catatan pengujian](docs/TESTING.md). Kontrak backend pendamping `tea-time-pos-api` masih memerlukan pencocokan. [Pemetaan API](docs/API_CONTRACT.md)
 
 ## Tampilan kasir
+
+APK release lokal berhasil dipasang dan dibuka di emulator Android 35. [Layar awal Android](docs/android-setup.png)
 
 Tangkapan widget Flutter pada viewport 390 dp menggunakan katalog sintetis. [Buka gambar](docs/catalog-demo.png)
 
 ![Halaman kasir dengan pencarian, pengatur jumlah dan keranjang](docs/catalog-demo.png)
 
 [Panduan kasir dan owner](docs/GUIDE.md) · [Pedoman UI](docs/UI_GUIDELINES.md)
+
+
 

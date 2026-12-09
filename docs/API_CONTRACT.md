@@ -18,3 +18,11 @@ Semua path relatif terhadap API_BASE_URL. Respons sukses dibungkus data, dengan 
 Profil mengembalikan daftar izin eksplisit seperti products.read, products.write, sales.checkout, sales.read, sales.void, ingredients.read, recipes.write, expenses.read dan reports.sales. Fitur opsional menggunakan daftar features. Profil kasir dapat memuat checkout.payment_methods dan checkout.ktm_discount_per_unit. Selama skema ini belum dikonfirmasi, input operasional yang belum disediakan tetap dinonaktifkan.
 
 Verifikasi staging harus mencakup replay kunci yang sama setelah timeout, 401, 403, konflik harga/stok, pembatasan detail nota per kasir, snapshot HPP, serta tanggal bisnis Asia/Jakarta.
+
+## Pemetaan operasi yang perlu dikonfirmasi di staging
+
+- Modal memakai GET /members dan /cash/accounts untuk pilihan akun serta POST /members dan /capital untuk input. Penyetoran memerlukan konfirmasi pengguna.
+- Pembelian menggunakan POST /purchases, GET /purchases/{id}, dan PATCH /purchases/{id} untuk draf multi-item. Kontrak penerimaan parsial dan pembayaran belum dikunci.
+- Produksi mengirim satu draf ke POST /production. Posting dilakukan melalui POST /production/{id}/post setelah server memberi status DRAFT serta can_post. Detail memakai data daftar yang tersedia.
+- Penyesuaian fisik memakai POST /inventory/adjustments ketika profil owner mengizinkan inventory.adjust dan mode physical_count. Payload menyertakan item_id, unit, physical_quantity, reason, serta version bila tersedia.
+- Pengeluaran memakai daftar expense_categories dari profil dan POST /expenses/{id}/reverse dengan alasan. Laporan baca memakai /reports/profit-loss, /reports/cash-flow dan /reports/capital.
