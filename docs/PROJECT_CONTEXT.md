@@ -27,9 +27,10 @@ Tea Time POS adalah aplikasi kasir internal Android berbasis Flutter untuk usaha
 
 ## Mode runtime
 
-- **Development Mode**: `--dart-define=DEV_MOCK=true` (hanya debug). `DevelopmentApi` menyediakan data sintetis di memori; checkout mensimulasikan transaksi POSTED.
-- **Production Mode**: `--dart-define-from-file=.env.staging.json`. Membaca `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`; splash → login Supabase → profil → workspace sesuai izin.
-- Tanpa konfigurasi, aplikasi menampilkan layar penyiapan, bukan crash.
+- **Live-only**: `--dart-define-from-file=.env.staging.json` wajib untuk menjalankan aplikasi. Membaca `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`; startup melakukan validasi konfigurasi, inisialisasi Supabase, health check backend, lalu session gate.
+- Tidak ada Development/Mock Mode. Tidak ada data demo, owner demo, atau fallback lokal.
+- Tanpa konfigurasi, aplikasi menampilkan pesan konfigurasi yang jelas; bila backend tidak dapat dijangkau, tampil error state dengan tombol **Coba lagi**.
+- Supabase Auth menangani sesi; seluruh data bisnis melalui REST API dan tidak ada akses langsung ke tabel Supabase dari frontend.
 
 ## Arah visual
 
@@ -47,9 +48,10 @@ Palet: cokelat `#503729`, kuning `#E7CB16`, pasir `#EDE1C8`, krem `#FAF7F0`, tin
 
 - Jangan mengubah stack, struktur backend, atau memisahkan frontend/backend.
 - Jangan membuat desain alternatif di luar lima board.
-- Jangan merusak Provider, REST API, Supabase Auth, permission check, Development/Production Mode.
+- Jangan menambahkan kembali mock mode atau data demo runtime.
+- Jangan merusak Provider, REST API, Supabase Auth, permission check, health check, atau idempotent checkout.
 - Setiap perubahan melewati `flutter analyze` dan `flutter test`.
-- Setiap perubahan visual diverifikasi dengan screenshot emulator di `docs/ui-review/`.
+- Setiap perubahan visual diverifikasi dengan screenshot aktual di `docs/ui-review/`.
 
 ## Dokumen terkait
 
