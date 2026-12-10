@@ -4,20 +4,22 @@ Panduan kerja untuk AI agent atau developer yang melanjutkan repository ini.
 
 ## Status proyek
 
-- Frontend redesign berdasarkan lima board final di `docs/design-references/` sudah diimplementasikan.
-- Halaman utama: Login, Beranda, Kasir, Keranjang, Checkout, Metode Pembayaran, Pembayaran Sukses, Nota, Produk, Detail Produk, Resep, Hitung HPP, Keuangan, Buku Kas, Laba Rugi, Arus Kas, Lainnya, Profil, Pengaturan, Pengguna, Ekspor, Bantuan, dan Tentang.
-- `flutter analyze` bersih dan `flutter test` lulus 36 pengujian (terakhir diverifikasi 9 Desember 2026).
-- Screenshot hasil emulator tersimpan di `docs/ui-review/`.
-- Repository belum memiliki remote Git. Push tidak dapat dilakukan sampai remote ditambahkan oleh pemilik repo.
+- Frontend redesign lima board final di `docs/design-references/` tetap dipertahankan.
+- Runtime **live-only**: seluruh data bisnis berasal dari REST API Express dan Supabase Auth. Tidak ada Development/Mock Mode, data demo, owner demo, atau fallback lokal di `lib/`.
+- Startup: Splash → validasi konfigurasi → inisialisasi Supabase → health check backend → session check → Login/Dashboard.
+- `flutter analyze` bersih dan `flutter test` lulus 38 pengujian; 6 tes live dilewati bila kredensial tidak diberikan.
+- Verifikasi live Chrome: login tiga peran, dashboard real user, empty state, navigasi lima tab, profil, logout, CRUD produk, laporan, dan pemetaan error.
+- Database bisnis live masih kosong (produk, bahan, kas, saldo awal, transaksi). Empty state adalah perilaku yang benar.
+- Repository frontend belum memiliki remote Git. Push tidak dapat dilakukan sampai remote disediakan pemilik repo.
 
 ## Stack dan batas arsitektur
 
-- Flutter/Dart untuk Android. Jangan membuat project baru atau mengganti stack.
+- Flutter/Dart untuk Android dan web. Jangan membuat project baru atau mengganti stack.
 - `Provider` menyimpan state keranjang. Repository/service layer dan REST client dipertahankan.
 - Supabase Auth menangani sesi. Data bisnis melalui REST API backend terpisah (`tea-time-pos-api`).
-- Mode pengembangan (`--dart-define=DEV_MOCK=true`, hanya debug) memakai data sintetis di memori. Jangan menganggap data demo sebagai data produksi.
-- Mode produksi membaca konfigurasi dari `.env.staging.json`. File kredensial tidak boleh di-commit.
-- Backend bertanggung jawab atas otorisasi final, stok, HPP, kas, laporan, dan audit.
+- Frontend tidak boleh mengakses tabel Supabase langsung. Backend adalah otoritas stok, HPP, kas, laporan, izin, dan audit.
+- Konfigurasi live dibaca dari `.env.staging.json` melalui `--dart-define-from-file`. Jangan commit kredensial, service-role key, JWT secret, atau password database.
+- Fixture mock hanya boleh berada di `test/support/` dan tidak boleh diimpor oleh `lib/`.
 
 ## Perintah penting
 
@@ -25,26 +27,43 @@ Panduan kerja untuk AI agent atau developer yang melanjutkan repository ini.
 flutter pub get
 flutter analyze
 flutter test
-flutter run -d <device> --dart-define=DEV_MOCK=true
-flutter build apk --debug --dart-define=DEV_MOCK=true
+flutter run -d chrome --dart-define-from-file=.env.staging.json
+.\run_live.ps1 -Device chrome
+flutter build web --debug --dart-define-from-file=.env.staging.json
 flutter build apk --release --dart-define-from-file=.env.staging.json
 ```
 
-Visual review pada emulator:
+Android Emulator memakai `API_BASE_URL=http://10.0.2.2:3000/api/v1` di file env terpisah. Perangkat fisik memakai IP LAN host atau backend HTTPS.
+
+Tes live opt-in:
+
+```powershell
+$env:TEATIME_OWNER_EMAIL='owner@teatime.id'
+$env:TEATIME_OWNER_PASSWORD='<rahasia>'
+flutter test test/live_backend_test.dart
+```
+
+## Visual review
 
 ```sh
 adb devices
+flutter build apk --debug --dart-define-from-file=.env.android.json
+adb -s emulator-5580 install -r build/app/outputs/flutter-apk/app-debug.apk
 python tools/ui_review.py "tap=Masuk" cap=02-beranda
 python tools/ui_review.py list
 python tools/ui_review.py back down "tap=Produk"
 ```
 
-Gunakan `ADB_SERIAL` bila emulator bukan `emulator-5580`.
+Gunakan `ADB_SERIAL` bila emulator bukan `emulator-5580`. Jangan mengklaim verifikasi visual tanpa screenshot aktual.
 
 ## Peta file
 
-- `lib/main.dart` — bootstrap, splash, konfigurasi, session gate.
+- `lib/main.dart` — bootstrap, validasi konfigurasi, Supabase init, health check, retry, session gate.
+- `lib/config.dart` — validasi `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`; URL lokal hanya untuk debug.
 - `lib/session.dart` — login Supabase, profil, logout.
+- `lib/session_store.dart` — persistensi sesi di secure storage.
+- `lib/api.dart` — REST client, envelope `data`, error, refresh token, idempotency.
+- `lib/backend_api.dart` — pemetaan kontrak Express `/api/v1`.
 - `lib/staff.dart` — role dan permission helper.
 - `lib/workspace.dart` — bottom navigation lima tab dan lazy tab state.
 - `lib/dashboard.dart` — Beranda, notifikasi, analitik.
@@ -57,31 +76,34 @@ Gunakan `ADB_SERIAL` bila emulator bukan `emulator-5580`.
 - `lib/records.dart` — daftar/form generik untuk modul operasional.
 - `lib/reports.dart` — laporan penjualan dan grafik.
 - `lib/ui/tea_design.dart` — token warna, tema, komponen bersama.
-- `lib/development.dart` — API demo sintetis.
+- `test/support/mock_api.dart` — fixture MockApi/MockHome khusus pengujian. Bukan runtime.
 - `docs/design-references/` — lima board final yang mengikat arah visual.
-- `docs/ui-review/` — screenshot emulator pembanding.
+- `docs/ui-review/` — screenshot verifikasi, termasuk seri `live-*.png`.
+- `../teatime_api_be/` — backend Express. Folder `../latihan_webservice_be/` bukan backend Tea Time.
 
 ## Aturan wajib
 
 1. Jangan mengubah technology stack, struktur repository backend, atau memisahkan frontend/backend.
 2. Jangan membuat desain alternatif. Semua halaman harus mengacu lima board final.
-3. Jangan merusak Provider, REST API, Supabase Auth, permission check, Development Mode, atau Production Mode.
-4. Pertahankan perilaku idempotent checkout dan penyimpanan intent di secure storage.
-5. Setiap perubahan wajib melewati `flutter analyze` dan `flutter test`.
-6. Setelah perubahan visual, jalankan emulator, ambil screenshot, bandingkan dengan board, simpan di `docs/ui-review/`.
-7. Jangan mengklaim visual verification tanpa screenshot aktual.
-8. Jangan meng-commit kredensial, `.env.*`, `key.properties`, atau file signing.
-9. Jangan membuat empty commit atau memanipulasi Git history.
-10. Perbarui `docs/PROGRESS.md`, `docs/TASKS.md`, `docs/HANDOFF.md`, dan `docs/CHANGELOG.md` setelah milestone.
+3. Jangan menambahkan kembali mock mode, data demo runtime, atau fallback lokal. Jika API gagal, tampilkan error/empty state.
+4. Pertahankan Provider, REST API, Supabase Auth, permission check, dan Production Mode.
+5. Pertahankan perilaku idempotent checkout dan penyimpanan intent di secure storage.
+6. Setiap perubahan wajib melewati `flutter analyze` dan `flutter test`.
+7. Setelah perubahan visual, jalankan aplikasi live, ambil screenshot, bandingkan dengan board, dan simpan di `docs/ui-review/`.
+8. Jangan mengklaim verifikasi visual tanpa screenshot aktual.
+9. Jangan meng-commit kredensial, `.env.*`, `key.properties`, atau file signing.
+10. Jangan membuat empty commit atau memanipulasi Git history.
+11. Perbarui `docs/PROGRESS.md`, `docs/TASKS.md`, `docs/HANDOFF.md`, dan `docs/CHANGELOG.md` setelah milestone.
 
 ## Batasan yang masih terbuka
 
-- Kontrak OpenAPI backend staging belum tersedia; nama field perlu dicocokkan sebelum transaksi nyata.
-- Endpoint manajemen pengguna, PATCH pengaturan, ekspor file, dan cetak langsung belum dikonfirmasi.
-- Tombol Cetak saat ini menyalin nota sebagai teks; integrasi printer belum ada.
-- Thumbnail produk masih ikon placeholder, bukan aset final.
-- Remote Git dan kredensial push belum tersedia.
+- Database live belum memiliki produk, bahan, akun kas, saldo awal, atau transaksi.
+- Kebijakan opening stock, opening cash, KTM, refund, dan go-live harus disetujui owner.
+- Perangkat Android fisik dan printer thermal belum diuji.
+- Ekspor file dan cetak langsung masih terbatas (CSV/JSON ke clipboard; nota disalin sebagai teks).
+- Remote Git frontend belum tersedia.
+- Backend live memerlukan JWKS/HS256 verifier yang sudah diperbaiki; migration sudah diterapkan ke Supabase.
 
 ## Tugas berikutnya
 
-Lihat `docs/TASKS.md` bagian **Exact next task**. Prioritaskan verifikasi staging dan pencocokan kontrak API sebelum menambah fitur visual baru.
+Lihat `docs/TASKS.md` bagian **Exact next task**. Prioritaskan pengisian master data dan konfigurasi kas, lalu verifikasi Android, sebelum menambah fitur visual baru.
