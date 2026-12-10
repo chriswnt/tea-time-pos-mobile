@@ -68,7 +68,8 @@ Build web debug dengan `.env.staging.json`, disajikan lokal, lalu diuji melalui 
 - Logout kembali ke layar Masuk.
 - Login kasir: tab Kasir/Riwayat/Profil, katalog kosong.
 - Login finance: Beranda/Riwayat/Keuangan/Profil, tanpa CTA transaksi.
-- Screenshot: `docs/ui-review/live-login.png`, `live-dashboard-empty.png`, `live-tab-kasir.png`, `live-tab-produk.png`, `live-tab-keuangan.png`, `live-tab-lainnya.png`, `live-profile.png`, `live-cashier.png`, `live-finance.png`, `live-logout.png`, `live-error-state.png`.
+- Session restore: reload halaman setelah login owner mengembalikan Beranda dan nama akun tanpa login ulang (`live-session-restored.png`).
+- Screenshot: `docs/ui-review/live-login.png`, `live-dashboard-empty.png`, `live-tab-kasir.png`, `live-tab-produk.png`, `live-tab-keuangan.png`, `live-tab-lainnya.png`, `live-profile.png`, `live-cashier.png`, `live-finance.png`, `live-logout.png`, `live-session-restored.png`, `live-error-state.png`.
 - Error state backend tidak tersedia: build debug dengan `API_BASE_URL=http://127.0.0.1:9/api/v1` menampilkan pesan "Tidak dapat terhubung ke layanan Tea Time" dan tombol **Coba lagi** (`live-error-state.png`).
 
 ## Tidak dijalankan / belum diverifikasi

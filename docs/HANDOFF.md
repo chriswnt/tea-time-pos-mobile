@@ -37,8 +37,8 @@ Kata sandi dibagikan melalui kanal privat dan tidak ditulis di repository. Akun 
 - `flutter test`: 38 lulus, 6 tes live dilewati tanpa kredensial.
 - `test/live_backend_test.dart` dengan tiga akun nyata: login owner/kasir/finance, `/me`, empty state, dashboard, empat laporan, CRUD produk + cleanup, token tidak valid, kegagalan koneksi, dan logout yang mencabut refresh token.
 - `test/backend_integration_test.dart`: checkout idempotent, resep/HPP, pembelian, pengeluaran, dan laporan pada router Express + PGlite terisolasi.
-- Chrome live (build web debug + `.env.staging.json`): login owner, Beranda kosong, lima tab owner, profil, logout, login kasir (Kasir/Riwayat/Profil), dan login finance (Beranda/Riwayat/Keuangan/Profil).
-- Screenshot tersimpan di `docs/ui-review/live-login.png`, `live-dashboard-empty.png`, `live-tab-kasir.png`, `live-tab-produk.png`, `live-tab-keuangan.png`, `live-tab-lainnya.png`, `live-profile.png`, `live-cashier.png`, `live-finance.png`, `live-logout.png`, dan `live-error-state.png`.
+- Chrome live (build web debug + `.env.staging.json`): login owner, Beranda kosong, lima tab owner, profil, logout, login kasir (Kasir/Riwayat/Profil), login finance (Beranda/Riwayat/Keuangan/Profil), dan session restore setelah reload halaman.
+- Screenshot tersimpan di `docs/ui-review/live-login.png`, `live-dashboard-empty.png`, `live-tab-kasir.png`, `live-tab-produk.png`, `live-tab-keuangan.png`, `live-tab-lainnya.png`, `live-profile.png`, `live-cashier.png`, `live-finance.png`, `live-logout.png`, `live-session-restored.png`, dan `live-error-state.png`.
 
 ### Blocker dan risiko
 
