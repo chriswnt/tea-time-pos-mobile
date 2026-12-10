@@ -2,28 +2,45 @@
 
 ## Exact next task
 
-Jalankan login Supabase di staging untuk owner, kasir dan finance menggunakan konfigurasi lokal sesuai docs/API_CONTRACT.md. Verifikasi checkout, replay setelah timeout, pencabutan akses dan perubahan pengaturan pada perangkat Android.
+Isi master data melalui UI owner di staging: produk, bahan, resep/HPP, akun kas, dan saldo awal yang disetujui owner. Setelah akun kas tersedia, jalankan satu checkout uji terkontrol, void dengan alasan jelas, lalu cocokkan buku kas dan laporan.
 
 ## Prioritas tinggi
 
-- [ ] Integrasi printer thermal atau berbagi PDF untuk nota.
-- [ ] Ganti ikon produk placeholder dengan aset final.
+- [ ] Konfigurasi akun kas dan saldo awal (opening cash) sesuai persetujuan owner.
+- [ ] Konfigurasi opening stock atau kebijakan stok yang disetujui owner.
+- [ ] Verifikasi Android Emulator dengan `API_BASE_URL=http://10.0.2.2:3000/api/v1`.
+- [ ] Verifikasi perangkat Android fisik dengan IP LAN atau backend HTTPS.
+- [ ] Sediakan remote Git frontend lalu push milestone.
 
 ## Prioritas menengah
 
+- [ ] Integrasi printer thermal atau berbagi PDF untuk nota.
+- [ ] Ganti ikon produk placeholder dengan aset final.
 - [ ] Tambah tab pelanggan pada laporan jika backend menyediakan data.
-- [ ] Tambahkan foto produk pada detail dan katalog bila aset tersedia.
-- [ ] Uji di perangkat Android fisik dan ukur cold start.
-- [ ] Perluas `test/redesign_test.dart` untuk notifikasi, analitik, dan buku kas.
+- [ ] Perluas pengujian live untuk checkout setelah data uji disetujui.
+- [ ] Uji cold start dan pemulihan sesi di perangkat fisik.
 
 ## Blocker
 
-- Akun dan koneksi staging untuk transaksi nyata masih perlu diverifikasi.
-- Verifikasi deployment staging menunggu konfigurasi dan akun uji. Kontrak lokal tersedia di ../teatime_api_be/docs/openapi.yaml.
+- Database live belum memiliki produk, bahan, akun kas, saldo awal, atau transaksi.
+- Remote Git frontend belum tersedia sehingga push belum dapat dilakukan.
+- Kebijakan KTM, refund, opening stock, dan opening cash menunggu keputusan owner.
+- Backend live sudah dimigrasikan dan verifier JWKS/HS256 sudah diperbaiki.
 
-## Selesai pada milestone ini
+## Selesai pada milestone live-only (10 Desember 2026)
 
-- [x] Startup mock otomatis di debug, launcher mock/live dan verifikasi Chrome/Android (10 Desember 2026).
+- [x] Hapus Development/Mock Mode, owner demo, data sintetis runtime, dan fallback lokal.
+- [x] Pindahkan fixture mock ke `test/support/mock_api.dart`.
+- [x] Startup baru: validasi konfigurasi, Supabase init, health check, retry, session gate.
+- [x] Bersihkan `DEV_MOCK` dari env, script, dan VS Code launch.
+- [x] Provisi tiga akun Supabase Auth dengan peran OWNER, CASHIER, FINANCE.
+- [x] Terapkan migration backend ke Supabase live.
+- [x] Perbaiki verifier backend untuk token ES256/JWKS.
+- [x] Tes live login tiga peran, profil, empty state, laporan, CRUD produk, error, logout.
+- [x] Verifikasi UI live Chrome dan simpan screenshot `live-*.png`.
+- [x] `flutter analyze` bersih dan `flutter test` lulus 38 test.
+
+## Selesai sebelumnya
 
 - [x] Design system dan tema lima board.
 - [x] Splash, login, beranda, notifikasi, analitik.

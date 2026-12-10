@@ -1,62 +1,52 @@
 # Progres proyek
 
-## Startup lintas platform, 10 Desember 2026
+## Mock removal dan integrasi backend live, 10 Desember 2026
 
-Login mock dari entry point normal mencapai Beranda di Android API 35 dan Chrome. Semua 39 pengujian Flutter lulus, termasuk navigasi lima tab, matriks mode debug/profile/release, checkout dan integrasi router Express lokal.
+**Selesai.** Runtime frontend sekarang sepenuhnya live.
+
+- Development/Mock Mode dihapus dari `lib/`: `useMock`, `developmentPreview`, `demoSession`, `DevelopmentHome`, login demo, owner demo, banner data contoh, dan fallback lokal.
+- `lib/development.dart` dihapus; fixture pindah ke `test/support/mock_api.dart`.
+- Startup baru: Splash → validasi konfigurasi → Supabase init → health check `GET /health` → session check → Login/Dashboard. Konfigurasi tidak valid menampilkan instruksi; backend gagal menampilkan tombol **Coba lagi**.
+- `.env.staging.json`, `run_live.ps1`, dan `.vscode/launch.json` hanya memakai konfigurasi live. `run_dev.ps1` dihapus.
+- Tiga akun Supabase Auth diprovisikan: `owner@teatime.id` (OWNER), `kasir@teatime.id` (CASHIER), `finance@teatime.id` (FINANCE).
+- Migration backend `001`–`006` diterapkan ke Supabase live. Verifier backend diperbaiki agar mendukung token ES256 melalui JWKS sekaligus HS256 legacy.
+
+**Pengujian**
+
+- `flutter analyze`: bersih.
+- `flutter test`: 38 lulus; 6 tes live dilewati tanpa kredensial.
+- Live test tiga peran: login Supabase, `/me`, empty state, dashboard, empat laporan, CRUD produk, token invalid, kegagalan koneksi, logout/refresh revocation.
+- Chrome live: owner (Beranda, Kasir, Produk, Keuangan, Lainnya, Profil, logout), kasir (Kasir/Riwayat/Profil), finance (Beranda/Riwayat/Keuangan/Profil). Screenshot `docs/ui-review/live-*.png`.
+
+**Data live**
+
+- 0 produk, 0 bahan, 0 akun kas, 0 penjualan. Empty state tampil benar.
+- Checkout live belum dijalankan agar tidak meninggalkan transaksi uji; jalur checkout diuji pada Express + PGlite terisolasi.
+
+**Terbuka**
+
+- Remote Git frontend belum tersedia.
+- Master data, akun kas, opening stock/cash, dan kebijakan refund/KTM menunggu owner.
+- Android fisik dan printer belum diuji.
 
 ## Integrasi backend lokal, 9 Desember 2026
 
 Flutter terhubung ke router Express lokal melalui bearer JWT. Pengujian lintas repo memeriksa tiga peran, pembacaan modul, penolakan akses, refresh dan replay checkout.
 
-
-## Milestone terakhir — 9 Desember 2026
-
-**Redesign lima board final (selesai).**
+## Redesign lima board final, 9 Desember 2026
 
 - Design system baru di `lib/ui/tea_design.dart` menggantikan token lama.
 - Lima tab (`Beranda`, `Kasir`, `Produk`, `Keuangan`, `Lainnya`) dirombak sesuai board.
 - Sub-layar: notifikasi, analitik, keranjang, checkout, metode pembayaran, sukses, nota, detail produk, resep, HPP, buku kas, laba rugi, arus kas, modal, profil, pengaturan, pengguna, ekspor, bantuan, tentang.
 - Daftar/form generik (`records.dart`) diberi kartu, badge status, subtitle kontekstual, pencarian, dan paginasi konsisten.
-- API demo diperluas agar seluruh layar dapat diuji tanpa backend.
-- Tooling review dipindah ke `tools/ui_review.py` (sebelumnya di `build/` yang di-ignore).
-
-**Pengujian**
-
-- `flutter analyze`: bersih.
-- `flutter test`: 36 lulus (31 lama + 5 baru di `test/redesign_test.dart`).
-- Emulator `emulator-5580` (Android): APK debug demo dipasang dan seluruh alur utama diuji manual.
-- 36 screenshot tersimpan di `docs/ui-review/`.
-
-**Temuan dan perbaikan**
-
-- Overflow teks 200% pada baris pencarian kasir, tombol lanjutkan, dan aksi dashboard diperbaiki.
-- Assertion Material pada `ListTile` di dalam kartu diperbaiki dengan menjadikan `TeaCard` sebagai `Material`.
-- Double appbar pada halaman Pengaturan/Pengguna/Ekspor/Bantuan/Tentang dan Laporan Penjualan diperbaiki via `openTeaBuilder`.
-- Tombol Cetak/Bagikan pada nota ditambahkan (clipboard) dan badge KTM ditampilkan.
+- Tooling review `tools/ui_review.py`.
+- `flutter analyze` bersih dan `flutter test` lulus saat itu (36 test).
 
 ## Sebelumnya
 
-30 commit berisi fondasi fungsional: auth/session, REST client, katalog, keranjang, checkout idempotent, nota & void, produk, bahan, resep & HPP, laporan, pengeluaran, Pembelian, produksi, inventaris, modal & buku kas, pengaturan, serta pengujian per modul. Detail per commit ada di `git log`.
+30+ commit berisi fondasi fungsional: auth/session, REST client, katalog, keranjang, checkout idempotent, nota & void, produk, bahan, resep & HPP, laporan, pengeluaran, pembelian, produksi, inventaris, modal & buku kas, pengaturan, serta pengujian per modul. Detail per commit ada di `git log`.
 
 ## Status dokumentasi
 
-- `AGENTS.md`, `docs/HANDOFF.md`, `docs/PROJECT_CONTEXT.md`, `docs/PROGRESS.md`, `docs/TASKS.md`, `docs/CHANGELOG.md`, `docs/UI_GUIDELINES.md` diperbarui pada milestone ini.
-
-## Commit milestone (12 commit sesi redesign)
-
-| Commit | Isi |
-|---|---|
-| `b82b0bb` | Design system dan login |
-| `341601b` | Beranda, notifikasi, analitik |
-| `26e0b6d` | Kasir, keranjang, checkout |
-| `8407ab4` | Nota, bagikan/cetak, void |
-| `3f26579` | Produk, detail, resep, HPP |
-| `3faa714` | Keuangan, buku kas, modal, laporan |
-| `7d2e968` | Lainnya, profil, pengaturan, pengguna, ekspor, bantuan |
-| `262eed5` | Workspace lima tab dan lazy state |
-| `b2f0de4` | Records dan form operasional |
-| `550d69b` | Regression test dan tooling review |
-| `99b0734` | Data demo sintetis |
-| `2009279` / `80c786f` | Dokumentasi, board, 36 screenshot |
-
-Repository kini berisi 43 commit pada `main`. Tidak ada remote sehingga push belum dapat dilakukan.
+- `README.md`, `AGENTS.md`, `docs/API_CONTRACT.md`, `docs/HANDOFF.md`, `docs/PROGRESS.md`, `docs/TASKS.md`, `docs/CHANGELOG.md`, `docs/PROJECT_CONTEXT.md`, `docs/GUIDE.md`, `docs/UI_GUIDELINES.md`, dan `docs/TESTING.md` diperbarui pada milestone live-only.
+- Repository frontend belum memiliki remote Git.
