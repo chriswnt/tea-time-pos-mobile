@@ -1,76 +1,133 @@
 ﻿# Tea Time POS Mobile
 
-Aplikasi kasir internal berbasis Flutter untuk Android. Kasir memilih produk, meninjau keranjang dan mengonfirmasi pembayaran. Owner mengelola katalog, bahan, resep, HPP dan pengeluaran sesuai izin profil. Pengelola repo: chriswnt.
+Aplikasi kasir internal berbasis Flutter untuk Android dan web. Kasir memilih produk, meninjau keranjang, dan mengonfirmasi pembayaran. Owner mengelola katalog, bahan, resep, HPP, persediaan, dan keuangan sesuai izin profil. Seluruh data bisnis berasal dari REST API `tea-time-pos-api`; tidak ada data demo di runtime.
 
-Tampilan mengikuti lima board final di `docs/design-references/`. Screenshot hasil emulator ada di `docs/ui-review/`.
+Tampilan mengikuti lima board final di `docs/design-references/`. Screenshot verifikasi live ada di `docs/ui-review/`.
+
+## Prasyarat
+
+1. Backend Express berjalan di `http://127.0.0.1:3000` dengan database Supabase yang sudah dimigrasikan.
+2. Endpoint `GET /api/v1/health` mengembalikan `status: ok` dan `database: ok`.
+3. Akun Supabase Auth aktif dengan profil di tabel `profiles`.
+4. File lokal `.env.staging.json` berisi:
+
+```json
+{
+  "API_BASE_URL": "http://127.0.0.1:3000/api/v1",
+  "SUPABASE_URL": "https://PROJECT_REF.supabase.co",
+  "SUPABASE_ANON_KEY": "PUBLIC_KEY"
+}
+```
+
+Jangan pernah menaruh service-role key, JWT secret, atau password database di repo frontend.
 
 ## Menjalankan aplikasi
 
-Jalankan dari direktori proyek dengan Chrome atau perangkat Android aktif. Lihat ID perangkat dengan `flutter devices`.
+### Chrome
 
 ```powershell
 flutter pub get
-flutter run
+flutter run -d chrome --dart-define-from-file=.env.staging.json
 ```
 
-Dalam debug tanpa konfigurasi layanan, ketuk **Masuk** dengan kredensial demo yang sudah terisi. Kelima tab memakai profil owner dan data sintetis di memori. Backend dan Supabase boleh mati. Untuk memilih perangkat dan memaksa mock meskipun konfigurasi live tersedia:
-
-```powershell
-.\run_dev.ps1 -Device chrome
-# Ganti emulator-5554 sesuai hasil flutter devices
-.\run_dev.ps1 -Device emulator-5554
-# Perintah Flutter yang setara
-flutter run -d chrome --dart-define=DEV_MOCK=true
-```
-
-Di VS Code, pilih perangkat lalu jalankan **Tea Time — Development (Mock)** atau **Tea Time — Development (Live API)** lewat Run and Debug.
-
-Untuk login asli, isi file lokal `.env.staging.json` dengan `API_BASE_URL` (termasuk `/api/v1`), `SUPABASE_URL`, dan `SUPABASE_ANON_KEY` publik. Flutter membaca file hanya jika diberikan melalui `--dart-define-from-file`. Untuk API HTTP lokal saat debug gunakan `localhost` di Chrome atau `10.0.2.2` di emulator Android. Izinkan origin Chrome pada CORS backend. Petunjuk backend Express ada di [kontrak API](docs/API_CONTRACT.md).
+Atau lewat launcher yang tersedia:
 
 ```powershell
 .\run_live.ps1 -Device chrome
-flutter run --debug --dart-define-from-file=.env.staging.json --dart-define=DEV_MOCK=false
+```
+
+Konfigurasi Run and Debug VS Code **Tea Time — Chrome (Live API)** menjalankan perintah yang sama.
+
+### Android Emulator
+
+Emulator tidak dapat menjangkau `127.0.0.1` host. Gunakan `10.0.2.2`:
+
+```powershell
+# .env.android.json
+# { "API_BASE_URL": "http://10.0.2.2:3000/api/v1", ... }
+flutter run -d <emulator-id> --dart-define-from-file=.env.android.json
+```
+
+Lihat ID perangkat dengan `flutter devices`. Konfigurasi VS Code **Tea Time — Android (Live API)** memakai perangkat Android yang dipilih di status bar.
+
+### Perangkat Android Fisik
+
+Gunakan alamat LAN host (mis. `http://192.168.1.10:3000/api/v1`) atau backend HTTPS. Pastikan ponsel dan komputer berada di jaringan yang sama serta firewall mengizinkan port 3000. Build release memerlukan HTTPS.
+
+```powershell
+flutter run -d <device-id> --dart-define-from-file=.env.device.json
+flutter build apk --release --dart-define-from-file=.env.device.json
+```
+
+APK berada di `build/app/outputs/flutter-apk/app-release.apk`.
+
+## Alur startup
+
+`Splash → validasi konfigurasi → inisialisasi Supabase → health check backend → cek sesi → Login atau Dashboard.`
+
+- Konfigurasi tidak lengkap menampilkan pesan `Konfigurasi layanan belum lengkap`.
+- Backend tidak dapat dijangkau menampilkan error state dengan tombol **Coba lagi**.
+- Database kosong menampilkan empty state di setiap daftar; tidak ada fallback ke data lokal.
+- Sesi dipulihkan dari secure storage dan diverifikasi ulang melalui `GET /me`.
+
+## Akun uji
+
+Tiga akun Supabase Auth telah diprovisikan untuk pengujian peran:
+
+| Peran | Email |
+|---|---|
+| Owner | `owner@teatime.id` |
+| Kasir | `kasir@teatime.id` |
+| Finance | `finance@teatime.id` |
+
+Kata sandi dibagikan melalui kanal privat dan tidak disimpan di repository. Ganti kata sandi sebelum penggunaan produksi.
+
+## Pengujian
+
+```powershell
 flutter analyze
 flutter test
-flutter build apk --release --dart-define-from-file=.env.staging.json
 ```
 
-Pemilihan live eksplisit, konfigurasi live parsial, dan build profile/release selalu memerlukan konfigurasi yang valid. Jika layanan live gagal dihubungi, aplikasi tetap dalam mode live.
+Tes live opt-in memakai akun Supabase asli dan backend yang sedang berjalan:
 
-APK berada di `build/app/outputs/flutter-apk/app-release.apk`. Build release tanpa konfigurasi membuka layar penyiapan. Template Android saat ini memakai debug signing untuk build lokal. Distribusi produksi memerlukan signing milik owner.
-
-## Verifikasi visual
-
-```sh
-flutter build apk --debug --dart-define=DEV_MOCK=true
-adb -s emulator-5580 install -r build/app/outputs/flutter-apk/app-debug.apk
-python tools/ui_review.py "tap=Masuk" cap=02-beranda
-python tools/ui_review.py list
+```powershell
+$env:TEATIME_OWNER_EMAIL='owner@teatime.id'
+$env:TEATIME_OWNER_PASSWORD='<kata-sandi>'
+$env:TEATIME_CASHIER_EMAIL='kasir@teatime.id'
+$env:TEATIME_CASHIER_PASSWORD='<kata-sandi>'
+$env:TEATIME_FINANCE_EMAIL='finance@teatime.id'
+$env:TEATIME_FINANCE_PASSWORD='<kata-sandi>'
+flutter test test/live_backend_test.dart
 ```
 
-`tools/ui_review.py` mendukung `tap=<label>`, `type=<teks>`, `back`, `down`, `list`, dan `cap=<nama>`. Atur `ADB_SERIAL` bila perangkat bukan `emulator-5580`.
+Tanpa variabel tersebut, tes live dilewati sehingga `flutter test` tetap hermetis. Tes checkout dan replay idempotent dijalankan terhadap router Express dengan database PGlite terisolasi di `test/backend_integration_test.dart`.
 
-## Arsitektur dan cakupan
+## Arsitektur
 
-Supabase Auth menangani login dan pembaruan sesi. Sesi dan permintaan pembayaran tertunda disimpan menggunakan penyimpanan aman platform. Client REST mengirim Bearer token ke API bisnis. Provider menyimpan keranjang selama perpindahan tab. Transaksi dikonfirmasi dari respons server. Modul baca P1 tampil mengikuti feature flag dan izin.
+- `lib/main.dart` — bootstrap, validasi konfigurasi, inisialisasi Supabase, health check, session gate.
+- `lib/session.dart` — login Supabase, profil, logout.
+- `lib/backend_api.dart` — pemetaan kontrak Express `/api/v1`.
+- `lib/workspace.dart` — bottom navigation dan lazy tab.
+- `lib/ui/tea_design.dart` — token warna, tema, komponen bersama.
+- `test/support/mock_api.dart` — fixture sintetis khusus pengujian widget, tidak diimpor runtime.
 
-| Area | Tersedia di frontend |
+Provider menyimpan keranjang. Sesi dan intent pembayaran tertunda disimpan di secure storage. Checkout memakai `Idempotency-Key` dan hasil final selalu berasal dari server.
+
+| Area | Modul |
 |---|---|
-| Akun dan akses | Login, "Ingat saya", pemulihan sesi, profil, pencabutan izin dan keluar |
-| Penjualan | Katalog, keranjang, diskon KTM, tunai, QRIS/transfer, retry idempotent, nota, bagikan/cetak, riwayat, void |
-| Master dan biaya | CRUD produk/bahan, detail produk, draf dan versi resep, kalkulasi/persetujuan HPP, simulasi harga |
-| Keuangan | Ringkasan kas, buku kas, modal, draf dan pembalikan pengeluaran, laba rugi, arus kas, laporan penjualan |
-| Operasi | Persediaan, mutasi stok, hitung fisik, draf pembelian, draf dan posting produksi, kontribusi modal, anggota |
-| Utilitas | Notifikasi, pengaturan usaha (baca), manajemen pengguna (info), ekspor CSV/JSON ke clipboard, bantuan, tentang |
+| Akun | Login, "Ingat saya", pemulihan sesi, profil, logout |
+| Penjualan | Katalog, keranjang, KTM, tunai/QRIS/transfer, retry idempotent, nota, riwayat, void |
+| Master dan biaya | Produk, bahan, resep, HPP, simulasi harga |
+| Keuangan | Kas, buku kas, modal, pengeluaran, laba rugi, arus kas, laporan penjualan |
+| Operasi | Persediaan, mutasi stok, pembelian, produksi, anggota, ekspor CSV/JSON |
 
-Integrasi staging, transaksi antarledger, persetujuan owner dan instalasi perangkat fisik belum diverifikasi. Lihat rincian skenario dan keterbatasan dalam [catatan pengujian](docs/TESTING.md). Kontrak backend pendamping `tea-time-pos-api` masih memerlukan pencocokan. [Pemetaan API](docs/API_CONTRACT.md)
+## Status verifikasi
 
-## Tampilan kasir
+- `flutter analyze` bersih dan `flutter test` lulus (38 test, 6 tes live dilewati tanpa kredensial).
+- Tes live dengan tiga akun nyata lulus: login, `/me`, produk kosong, dashboard, empat laporan, CRUD produk, penolakan sesi, kegagalan koneksi, dan pencabutan refresh token saat logout.
+- UI live di Chrome diverifikasi untuk Beranda, Kasir, Produk, Keuangan, Lainnya, Profil, serta peran kasir dan finance.
+- Database bisnis masih kosong: belum ada produk, bahan, akun kas, saldo awal, atau transaksi. Isi master data melalui aplikasi sebelum go-live.
+- Perangkat Android fisik, printer thermal, dan remote Git frontend belum tersedia.
 
-APK release lokal berhasil dipasang dan dibuka di emulator Android 35. [Layar awal Android](docs/android-setup.png)
-
-Tangkapan widget Flutter pada viewport 390 dp menggunakan katalog sintetis. [Buka gambar](docs/catalog-demo.png)
-
-![Halaman kasir dengan pencarian, pengatur jumlah dan keranjang](docs/catalog-demo.png)
-
-[Panduan kasir dan owner](docs/GUIDE.md) · [Pedoman UI](docs/UI_GUIDELINES.md) · [Handoff](docs/HANDOFF.md) · [Konteks proyek](docs/PROJECT_CONTEXT.md)
+[Panduan pengguna](docs/GUIDE.md) · [Kontrak API](docs/API_CONTRACT.md) · [Pedoman UI](docs/UI_GUIDELINES.md) · [Handoff](docs/HANDOFF.md) · [Pengujian](docs/TESTING.md)
