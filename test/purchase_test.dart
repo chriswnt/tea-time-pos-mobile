@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teatime_apk_ui/api.dart';
-import 'package:teatime_apk_ui/development.dart';
+import 'support/mock_api.dart';
 import 'package:teatime_apk_ui/purchases.dart';
-class PurchaseApi extends DevelopmentApi {
+class PurchaseApi extends MockApi {
   Json? payload;
   @override
   Future<dynamic> request(String method,String path,{Map<String,String>? query,Json? body,String? intent})async{

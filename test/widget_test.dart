@@ -7,6 +7,6 @@ void main() {
   ) async {
     await tester.pumpWidget(const TeaTimeApp());
     expect(find.text('Tea Time.'), findsOneWidget);
-    expect(find.text('Layanan belum dikonfigurasi'), findsOneWidget);
+    expect(find.text('Konfigurasi layanan belum lengkap'), findsOneWidget);
   });
 }

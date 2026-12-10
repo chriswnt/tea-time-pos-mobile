@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teatime_apk_ui/api.dart';
 import 'package:teatime_apk_ui/capital.dart';
-import 'package:teatime_apk_ui/development.dart';
-class MemberApi extends DevelopmentApi{
+import 'support/mock_api.dart';
+class MemberApi extends MockApi{
   @override
   Future<dynamic> request(String method,String path,{Map<String,String>? query,Json? body,String? intent})async =>
     query?['page']=='1' ? List.generate(100,(i)=>{'id':'$i','name':'Anggota $i'}) : [{'id':'x','name':'Terakhir'}];

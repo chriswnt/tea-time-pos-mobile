@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teatime_apk_ui/development.dart';
+import 'support/mock_api.dart';
 import 'package:teatime_apk_ui/operations.dart';
 
 void main() {
   test('Daftar operasi muncul hanya untuk fitur aktif dan izin terkait', () {
-    final api = DevelopmentApi();
+    final api = MockApi();
     expect(operationPages(api, {}, (_) => true), isEmpty);
     expect(
       operationPages(api, {

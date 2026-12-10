@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teatime_apk_ui/development.dart';
+import 'support/mock_api.dart';
 import 'package:teatime_apk_ui/pos.dart';
 
 void main() {
@@ -27,7 +27,7 @@ void main() {
                 .copyWith(textScaler: TextScaler.linear(2)),
             child: child!,
           ),
-          home: const DevelopmentHome(),
+          home: const MockHome(),
         ),
       );
       await t.pumpAndSettle();
@@ -71,7 +71,7 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: teaTheme(),
-          home: const DevelopmentHome(),
+          home: const MockHome(),
         ),
       ),
     );

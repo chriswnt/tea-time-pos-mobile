@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teatime_apk_ui/api.dart';
-import 'package:teatime_apk_ui/development.dart';
+import 'support/mock_api.dart';
 import 'package:teatime_apk_ui/production.dart';
-class BatchApi extends DevelopmentApi{
+class BatchApi extends MockApi{
   final calls=<String>[];
   @override
   Future<dynamic> request(String method,String path,{Map<String,String>? query,Json? body,String? intent})async{

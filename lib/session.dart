@@ -152,8 +152,7 @@ class LogoutButton extends StatelessWidget {
 }
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.onDemo});
-  final VoidCallback? onDemo;
+  const LoginScreen({super.key});
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -172,12 +171,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.onDemo != null) {
-      email.text = 'owner@demo.invalid';
-      password.text = 'teatime-demo';
-      remember = true;
-      return;
-    }
     restoreRemembered();
   }
 
@@ -215,10 +208,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> submit() async {
     if (busy || !form.currentState!.validate()) return;
-    if (widget.onDemo != null) {
-      widget.onDemo!();
-      return;
-    }
     setState(() {
       busy = true;
       error = null;
@@ -387,10 +376,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           context: context,
                           builder: (ctx) => AlertDialog(
                             title: const Text('Bantuan masuk'),
-                            content: Text(
-                              widget.onDemo != null
-                                  ? 'Masuk dengan akun demo yang telah diisi.'
-                                  : 'Hubungi pengelola usaha untuk pemulihan akses akun.',
+                            content: const Text(
+                              'Hubungi pengelola usaha untuk pemulihan akses akun.',
                             ),
                             actions: [
                               TextButton(
@@ -402,13 +389,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         child: const Text('Lupa kata sandi?'),
                       ),
-                      if (widget.onDemo != null)
-                        const Center(
-                          child: Text(
-                            'Demo · data contoh lokal',
-                            style: TextStyle(fontSize: 11, color: Tea.muted),
-                          ),
-                        ),
                     ],
                   ),
                 ),

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teatime_apk_ui/api.dart';
-import 'package:teatime_apk_ui/development.dart';
+import 'support/mock_api.dart';
 import 'package:teatime_apk_ui/session.dart';
 
-class RoleApi extends DevelopmentApi {
+class RoleApi extends MockApi {
   bool allowed = true;
   @override
   Future<dynamic> request(

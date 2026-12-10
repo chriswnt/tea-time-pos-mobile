@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teatime_apk_ui/development.dart';
+import 'support/mock_api.dart';
 
 void main() {
-  test('CRUD contoh terisolasi per sesi demo', () async {
-    final api = DevelopmentApi();
+  test('CRUD fixture mock terisolasi per sesi pengujian', () async {
+    final api = MockApi();
     final item = await api.request(
       'POST',
       'products',

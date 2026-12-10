@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'api.dart';
-import 'config.dart';
-import 'workspace.dart';
+import 'package:teatime_apk_ui/api.dart';
+import 'package:teatime_apk_ui/config.dart';
+import 'package:teatime_apk_ui/workspace.dart';
 
-class DevelopmentApi extends BusinessApi {
-  DevelopmentApi()
+class MockApi extends BusinessApi {
+  MockApi()
     : super(
         AppConfig(Uri.parse('https://preview.invalid'), Uri(), 'preview'),
         () => null,
@@ -390,7 +390,7 @@ class DevelopmentApi extends BusinessApi {
   };
   int nextId = 1;
   final users = <Json>[
-    {'name': 'Owner demo', 'role': 'OWNER', 'active': true, 'email': 'owner@demo.invalid'},
+    {'name': 'Owner uji', 'role': 'OWNER', 'active': true, 'email': 'owner@mock.invalid'},
   ];
 
   Json writeRow(List<Json> rows, String method, String path, Json body) {
@@ -658,15 +658,15 @@ class DevelopmentApi extends BusinessApi {
   }
 }
 
-class DevelopmentHome extends StatefulWidget {
-  const DevelopmentHome({super.key, this.onLogout});
+class MockHome extends StatefulWidget {
+  const MockHome({super.key, this.onLogout});
   final VoidCallback? onLogout;
   @override
-  State<DevelopmentHome> createState() => _DevelopmentHomeState();
+  State<MockHome> createState() => _MockHomeState();
 }
 
-class _DevelopmentHomeState extends State<DevelopmentHome> {
-  final api = DevelopmentApi();
+class _MockHomeState extends State<MockHome> {
+  final api = MockApi();
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -678,7 +678,7 @@ class _DevelopmentHomeState extends State<DevelopmentHome> {
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             child: Text(
-              'Mode pengembangan · Data contoh lokal',
+              'Fixture pengujian · Data sintetis',
               style: TextStyle(fontSize: 11.5, color: Color(0xff503729)),
             ),
           ),
@@ -689,9 +689,9 @@ class _DevelopmentHomeState extends State<DevelopmentHome> {
           api,
           Staff({
             'id': 'preview',
-            'name': 'Owner demo',
+            'name': 'Owner uji',
             'role': 'owner',
-            'email': 'owner@demo.invalid',
+            'email': 'owner@mock.invalid',
             'features': [
               'inventory',
               'purchases',

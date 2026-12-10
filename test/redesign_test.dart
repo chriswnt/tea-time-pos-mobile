@@ -3,7 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:teatime_apk_ui/checkout.dart';
-import 'package:teatime_apk_ui/development.dart';
+import 'support/mock_api.dart';
 import 'package:teatime_apk_ui/pos.dart';
 import 'package:teatime_apk_ui/products.dart';
 import 'package:teatime_apk_ui/staff.dart';
@@ -16,7 +16,7 @@ void main() {
     t.view.physicalSize = const Size(390, 900);
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
-    await t.pumpWidget(const MaterialApp(home: DevelopmentHome()));
+    await t.pumpWidget(const MaterialApp(home: MockHome()));
     await t.pumpAndSettle();
     expect(find.text('Rp3.870.000'), findsOneWidget);
     expect(find.text('Laba kotor'), findsOneWidget);
@@ -34,7 +34,7 @@ void main() {
     t,
   ) async {
     FlutterSecureStorage.setMockInitialValues({});
-    final api = DevelopmentApi();
+    final api = MockApi();
     final cart = Cart()
       ..change(const Product('p1', 'Teh uji', 15000, null, ''), 2);
     const profile = {
@@ -72,7 +72,7 @@ void main() {
       ChangeNotifierProvider.value(
         value: cart,
         child: MaterialApp(
-          home: CartPage(api: DevelopmentApi(), profile: profile),
+          home: CartPage(api: MockApi(), profile: profile),
         ),
       ),
     );
@@ -96,7 +96,7 @@ void main() {
       ],
     });
     await t.pumpWidget(
-      MaterialApp(home: ProductsPage(api: DevelopmentApi(), staff: staff)),
+      MaterialApp(home: ProductsPage(api: MockApi(), staff: staff)),
     );
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Tambah produk'));
@@ -112,7 +112,7 @@ void main() {
   testWidgets('Pengaturan dari menu Lainnya hanya memakai satu appbar', (
     t,
   ) async {
-    await t.pumpWidget(const MaterialApp(home: DevelopmentHome()));
+    await t.pumpWidget(const MaterialApp(home: MockHome()));
     await t.pumpAndSettle();
     await t.tap(find.text('Lainnya').last);
     await t.pumpAndSettle();

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teatime_apk_ui/api.dart';
-import 'package:teatime_apk_ui/development.dart';
+import 'support/mock_api.dart';
 import 'package:teatime_apk_ui/financial_report.dart';
-class CashApi extends DevelopmentApi{
+class CashApi extends MockApi{
   @override
   Future<dynamic> request(String method,String path,{Map<String,String>? query,Json? body,String? intent}) async =>
     {'summary':{'closing_balance':1234},'coverage_note':'Saldo awal belum diverifikasi'};
