@@ -76,6 +76,14 @@ void main() {
         expect(profile['permissions'], contains('*'));
         expect(Staff(profile).can('settings.write'), isTrue);
         expect(profile['checkout'], isA<Map>());
+        expect(profile['cash_accounts'], isEmpty);
+        expect(profile['expense_categories'], isNotEmpty);
+        final users = await api.request('GET', 'users') as List;
+        expect(users, hasLength(greaterThanOrEqualTo(3)));
+        expect(
+          users.map((row) => row['role']),
+          containsAll(['OWNER', 'CASHIER', 'FINANCE']),
+        );
       });
 
       test('Login kasir dan finance memakai peran server', () async {
