@@ -1,23 +1,42 @@
 # Integrasi Flutter dan Tea Time POS API
 
-Kontrak server terdapat di `../teatime_api_be/docs/openapi.yaml`. Klien Flutter menggunakan `TeaTimeApi` untuk menerjemahkan payload dan respons REST ke model layar.
+Kontrak server terdapat di `../teatime_api_be/docs/openapi.yaml`. Klien Flutter menggunakan `TeaTimeApi` untuk menerjemahkan payload dan respons REST ke model layar. Runtime tidak memiliki mock mode; semua data bisnis berasal dari backend.
 
 ## Menjalankan dengan Supabase
 
-1. Siapkan proyek Supabase dan database staging untuk backend. Di direktori backend, isi `.env` lokal berdasarkan `.env.example`. Gunakan `DATABASE_URL`, `SUPABASE_URL` dan konfigurasi verifikasi JWT yang sesuai dengan proyek. Jalankan migrasi pada database staging yang dituju sesuai panduan backend. Jalankan `npm start`.
-2. Siapkan satu pengguna Supabase Auth terverifikasi dengan profil aktif di tabel `profiles`. Kolom `id` harus sama dengan UUID pengguna Auth. Owner pertama perlu diprovisikan oleh pengelola database. Owner dapat menautkan akun kasir dan finance terverifikasi dari halaman Pengguna.
-3. Di direktori Flutter, isi file lokal `.env.staging.json` seperti contoh berikut. Gunakan publishable key atau anon key proyek yang sama. Rahasia server dan koneksi database disimpan di backend.
+1. Siapkan proyek Supabase dan database staging untuk backend. Di direktori backend, isi `.env` lokal berdasarkan `.env.example`. Gunakan `DATABASE_URL`, `SUPABASE_URL`, dan konfigurasi verifikasi JWT yang sesuai dengan proyek. Jalankan `npm run migrate`, lalu `npm start`.
+2. Verifier backend harus mendukung token Supabase terbaru. Proyek ini memakai signing key asimetris (ES256) sehingga `SUPABASE_URL` harus tersedia agar JWKS dapat dibaca. Verifier tetap menerima HS256 legacy bila `SUPABASE_JWT_SECRET` diisi. Kombinasi keduanya didukung.
+3. Siapkan pengguna Supabase Auth terverifikasi dengan profil aktif di tabel `profiles`. Kolom `id` harus sama dengan UUID pengguna Auth. Owner pertama diprovisikan oleh pengelola database; owner dapat menautkan akun kasir dan finance dari halaman Pengguna.
+4. Di direktori Flutter, isi file lokal `.env.staging.json`. Gunakan publishable key proyek yang sama. Rahasia server dan koneksi database disimpan di backend.
 
 ```json
 {
-  "API_BASE_URL": "http://10.0.2.2:3000/api/v1",
+  "API_BASE_URL": "http://127.0.0.1:3000/api/v1",
   "SUPABASE_URL": "https://PROJECT_REF.supabase.co",
   "SUPABASE_ANON_KEY": "PUBLIC_KEY"
 }
 ```
 
-4. Jalankan `flutter run -d emulator-5580 --dart-define-from-file=.env.staging.json`. Alamat 10.0.2.2 mengarah ke komputer host dari emulator Android. Pada perangkat fisik atau build release, isi API_BASE_URL dengan alamat HTTPS backend yang dapat dijangkau. Mode demo diaktifkan terpisah dengan DEV_MOCK=true pada build debug.
-5. Masuk menggunakan email dan kata sandi akun uji. Login Supabase menghasilkan access token. API memverifikasi token dan memeriksa profil aktif untuk setiap request bisnis. Flutter memuat /me dan pengaturan, menyesuaikan menu dengan izin server, lalu mengambil data melalui API.
+5. Jalankan `flutter run -d chrome --dart-define-from-file=.env.staging.json` untuk Chrome. Untuk Android Emulator gunakan `API_BASE_URL=http://10.0.2.2:3000/api/v1`; untuk perangkat fisik gunakan IP LAN host atau HTTPS. Tidak ada lagi `DEV_MOCK`.
+6. Masuk menggunakan email dan kata sandi akun uji. Login Supabase menghasilkan access token. API memverifikasi token dan memeriksa profil aktif untuk setiap request bisnis. Flutter memuat `/me` dan pengaturan, menyesuaikan menu dengan izin server, lalu mengambil data melalui API.
+
+## Akun uji yang diprovisikan
+
+| Peran | Email | Profil |
+|---|---|---|
+| OWNER | `owner@teatime.id` | Owner Tea Time |
+| CASHIER | `kasir@teatime.id` | Kasir Tea Time |
+| FINANCE | `finance@teatime.id` | Finance Tea Time |
+
+Kata sandi tidak disimpan di repository. Ganti sebelum go-live. Database bisnis masih kosong; akun hanya memiliki profil, belum ada produk, bahan, akun kas, atau saldo awal.
+
+## Startup dan kegagalan
+
+- `AppConfig.read()` menolak konfigurasi kosong, URL non-HTTPS non-lokal, userinfo, query, dan fragment.
+- `lib/main.dart` melakukan health check `GET /health` sebelum session gate. Kegagalan koneksi menampilkan tombol **Coba lagi**.
+- Konfigurasi tidak lengkap menampilkan instruksi `--dart-define-from-file=.env.staging.json`.
+- Error API dipetakan oleh `ApiError` menjadi pesan 400/401/403/404/409/422 atau kegagalan layanan.
+- Tidak ada fallback ke data lokal. Empty state ditampilkan bila backend mengembalikan daftar kosong.
 
 ## Pemetaan fitur
 
@@ -35,6 +54,28 @@ Kontrak server terdapat di `../teatime_api_be/docs/openapi.yaml`. Klien Flutter 
 
 Setoran modal melalui form memakai bulan tanggal setoran sebagai allocation_period. Pencetakan nota masih menggunakan clipboard.
 
-## Pengujian integrasi lokal
+## Pengujian integrasi
 
-Jalankan `flutter test --no-pub test/backend_integration_test.dart` dengan Node dan dependensi backend terpasang. Secara default pengujian membaca repo saudara `../teatime_api_be`. Variabel TEATIME_BE_DIR dapat menunjuk lokasi lain. Pengujian membuat database PGlite sementara dan JWT bertanda tangan dengan kunci acak per proses. Pengujian login ke Supabase staging memerlukan konfigurasi dan akun uji tersendiri.
+### Otomatis terisolasi
+
+`flutter test --no-pub test/backend_integration_test.dart` menjalankan router Express dan migration pada PostgreSQL embedded (PGlite) dengan JWT bertanda tangan acak. Pengujian mencakup tiga peran, penolakan akses, CRUD produk, checkout idempotent, resep/HPP, pembelian, pengeluaran, dan laporan. Tidak menyentuh database owner.
+
+### Live opt-in
+
+```powershell
+$env:TEATIME_OWNER_EMAIL='owner@teatime.id'
+$env:TEATIME_OWNER_PASSWORD='<rahasia>'
+$env:TEATIME_CASHIER_EMAIL='kasir@teatime.id'
+$env:TEATIME_CASHIER_PASSWORD='<rahasia>'
+$env:TEATIME_FINANCE_EMAIL='finance@teatime.id'
+$env:TEATIME_FINANCE_PASSWORD='<rahasia>'
+flutter test test/live_backend_test.dart
+```
+
+Tes live memverifikasi login tiga peran, `/me`, empty state, empat laporan, CRUD produk dengan pembersihan, penolakan token tidak valid, pemetaan kegagalan koneksi, dan pencabutan refresh token saat logout. Kredensial hanya dibaca dari environment.
+
+## Catatan backend live
+
+- Migration `001`–`006` sudah diterapkan ke Supabase proyek `qgyvcxjckissmoyyqola`.
+- Backend yang berjalan harus memakai verifier terbaru yang memilih JWKS untuk ES256/RS256/EdDSA dan HS256 untuk token legacy. Tanpa perbaikan ini, token Supabase ES256 ditolak dengan `401 UNAUTHENTICATED`.
+- `GET /health` hanya memeriksa koneksi database. Pastikan migration sudah dijalankan sebelum menganggap backend siap.

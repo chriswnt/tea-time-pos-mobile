@@ -23,6 +23,8 @@
 
 Ikon lonceng membuka **Notifikasi** (filter Semua/Transaksi/Stok/Sistem). Ikon grafik membuka **Laporan Penjualan** dengan tab Penjualan, Produk, dan Pelanggan. Pilih periode Hari ini, Kemarin, Bulan ini, atau rentang kustom.
 
-## Mode pengembangan
+## Koneksi layanan
 
-Banner menandai sesi data sintetis. Seluruh alur dapat diuji tanpa backend: transaksi POSTED disimulasikan, stok berkurang hanya di label demo, dan data hilang saat aplikasi dimulai ulang. Gunakan staging terotorisasi untuk pengujian pembayaran sesungguhnya.
+Aplikasi selalu memakai backend Tea Time dan Supabase Auth. Tidak ada mode data sintetis. Jika backend tidak dapat dijangkau, aplikasi menampilkan error dengan tombol **Coba lagi**; jika daftar masih kosong, empty state ditampilkan sampai owner mengisi master data.
+
+Akun uji: `owner@teatime.id`, `kasir@teatime.id`, dan `finance@teatime.id`. Kata sandi dibagikan melalui kanal privat. Ganti kata sandi sebelum go-live.
