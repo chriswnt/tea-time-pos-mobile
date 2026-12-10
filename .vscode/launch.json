@@ -2,20 +2,21 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Tea Time — Development (Mock)",
+      "name": "Tea Time — Chrome (Live API)",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
       "flutterMode": "debug",
-      "toolArgs": ["--dart-define=DEV_MOCK=true"]
+      "deviceId": "chrome",
+      "toolArgs": ["--dart-define-from-file=.env.staging.json"]
     },
     {
-      "name": "Tea Time — Development (Live API)",
+      "name": "Tea Time — Android (Live API)",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
       "flutterMode": "debug",
-      "toolArgs": ["--dart-define-from-file=.env.staging.json", "--dart-define=DEV_MOCK=false"]
+      "toolArgs": ["--dart-define-from-file=.env.staging.json"]
     }
   ]
 }

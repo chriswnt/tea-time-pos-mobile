@@ -7,7 +7,7 @@ try {
     }
     $deviceArgs = @()
     if ($Device) { $deviceArgs = @('-d', $Device) }
-    flutter run --debug --dart-define-from-file=.env.staging.json --dart-define=DEV_MOCK=false @deviceArgs
+    flutter run --debug --dart-define-from-file=.env.staging.json @deviceArgs
     exit $LASTEXITCODE
 } finally {
     Pop-Location
