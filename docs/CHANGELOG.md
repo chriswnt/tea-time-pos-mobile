@@ -1,8 +1,37 @@
 # Changelog
 
-## 10 Desember 2026
+## 10 Desember 2026 — Mock removal dan backend live
 
-Debug tanpa define layanan membuka login mock. Ditambahkan launcher PowerShell dan VS Code untuk mock dan live, entry point web, transport REST untuk Chrome, serta akses owner demo ke formulir operasional.
+### Dihapus
+
+- Development/Mock Mode dari runtime: `DEV_MOCK`, `AppConfig.useMock()`, `developmentPreview`, `demoSession`, `DevelopmentHome`, login demo, owner demo, banner data contoh, dan fallback data lokal.
+- `lib/development.dart` (dipindahkan menjadi fixture `test/support/mock_api.dart`).
+- `run_dev.ps1` dan dua konfigurasi VS Code mock.
+
+### Diubah
+
+- `lib/main.dart`: startup `Splash → validasi konfigurasi → Supabase init → health check /health → session gate`; error konfigurasi dan koneksi memiliki state yang jelas.
+- `lib/session.dart`: hanya Supabase Auth; parameter demo dihapus.
+- `.env.staging.json` hanya memuat `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`.
+- `run_live.ps1` dan `.vscode/launch.json` hanya menjalankan backend asli (Chrome dan Android).
+- Akun uji diprovisikan: owner@teatime.id, kasir@teatime.id, finance@teatime.id.
+- Migration backend `001`–`006` diterapkan ke Supabase live.
+- Verifier backend mendukung JWKS ES256/RS256/EdDSA dan HS256 legacy.
+
+### Ditambahkan
+
+- `test/live_backend_test.dart` opt-in: login tiga peran, `/me`, empty state, laporan, CRUD produk, error, logout/refresh revocation.
+- Dokumentasi live-only di README, AGENTS, API_CONTRACT, HANDOFF, PROGRESS, TASKS, PROJECT_CONTEXT, GUIDE, UI_GUIDELINES, dan TESTING.
+- Screenshot live Chrome `docs/ui-review/live-*.png` untuk login, Beranda, lima tab owner, profil, kasir, finance, logout, dan error state backend.
+
+### Diperbaiki
+
+- Token Supabase ES256 tidak lagi ditolak backend saat `SUPABASE_JWT_SECRET` legacy juga diisi.
+- Startup tidak lagi membuka sesi demo ketika konfigurasi live tidak tersedia.
+
+## 10 Desember 2026 — Startup debug
+
+Debug tanpa define layanan membuka login mock. Ditambahkan launcher PowerShell dan VS Code untuk mock dan live, entry point web, transport REST untuk Chrome, serta akses owner demo ke formulir operasional. Perilaku ini dihapus pada milestone live-only di atas.
 
 ## Integrasi backend lokal, 9 Desember 2026
 
