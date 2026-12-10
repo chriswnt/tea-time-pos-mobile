@@ -1,5 +1,13 @@
 # Handoff — Redesign Frontend Tea Time POS
 
+## Startup debug, 10 Desember 2026
+
+Dari root frontend, jalankan `flutter run` dan ketuk **Masuk**. Tanpa define layanan, debug memakai owner demo dan API di memori. Untuk memilih mode secara eksplisit gunakan `.\run_dev.ps1 -Device chrome` atau `.\run_live.ps1 -Device chrome`. Contoh Android dan konfigurasi VS Code tersedia di README.
+
+Layar penyiapan lama muncul saat `AppConfig.read()` mengembalikan null dan `DEV_MOCK` tidak diisi. Pemilihan mode kini dilakukan sebelum inisialisasi Supabase. Konfigurasi live parsial, mode live eksplisit, profile dan release tetap mengikuti validasi layanan. Backend Express pendamping ada di `../teatime_api_be`. Folder `../latihan_webservice_be` berisi aplikasi Flutter mahasiswa.
+
+Startup sampai Beranda diverifikasi di emulator Android API 35 dan Chrome. Lima tab owner dibuka di Chrome. Bukti Android tersimpan di [screenshot Beranda](ui-review/startup-debug-android.png). Uji akun Supabase staging tetap menjadi tugas berikutnya.
+
 ## Integrasi backend lokal, 9 Desember 2026
 
 Untuk menjalankan aplikasi dengan akun nyata, ikuti docs/API_CONTRACT.md. Siapkan konfigurasi lokal di kedua repo, migrasi database staging dan profil owner aktif dengan UUID Supabase Auth yang sama. Pengujian lintas repo menggunakan database dan kunci sementara.

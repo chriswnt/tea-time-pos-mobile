@@ -465,7 +465,7 @@ class UsersPage extends StatelessWidget {
               ),
             ],
           ),
-          if(api is TeaTimeApi && staff.can('users.read')) ...[
+          if(api != null && staff.can('users.read')) ...[
             const SectionHeader('Staf Terdaftar'),
             DataView(api:api,load:() async {
               final staffList = <Json>[];
@@ -508,7 +508,7 @@ class UsersPage extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           OutlinedButton.icon(
-            onPressed: api is TeaTimeApi && staff.can('users.write') ? ()=>
+            onPressed: api != null && staff.can('users.write') ? ()=>
               Navigator.of(context).push(MaterialPageRoute(builder:(_)=>RecordEditor(api!,'users',const [
                 InputSpec('name','Nama staf'),
                 InputSpec('email','Email akun Supabase terverifikasi'),

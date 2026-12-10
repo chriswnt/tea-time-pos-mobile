@@ -1,5 +1,9 @@
 # Changelog
 
+## 10 Desember 2026
+
+Debug tanpa define layanan membuka login mock. Ditambahkan launcher PowerShell dan VS Code untuk mock dan live, entry point web, transport REST untuk Chrome, serta akses owner demo ke formulir operasional.
+
 ## Integrasi backend lokal, 9 Desember 2026
 
 Penyelarasan izin backend, pengaturan checkout, kontrak operasi, nota, HPP dan laporan. Halaman Pengguna menautkan akun Supabase terverifikasi melalui endpoint owner. Pengaturan mendukung PATCH dengan revision dan ekspor mendukung CSV server.

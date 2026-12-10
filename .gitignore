@@ -63,4 +63,5 @@ key.properties
 /docs/PRD.md
 *.xlsx
 *.xls
-.vscode/
+.vscode/*
+!.vscode/launch.json

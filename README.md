@@ -6,25 +6,38 @@ Tampilan mengikuti lima board final di `docs/design-references/`. Screenshot has
 
 ## Menjalankan aplikasi
 
-Siapkan Flutter dengan Dart 3.13.2 atau kompatibel, Android SDK, dan emulator atau perangkat dengan USB debugging. Jalankan dari direktori proyek.
+Jalankan dari direktori proyek dengan Chrome atau perangkat Android aktif. Lihat ID perangkat dengan `flutter devices`.
 
-```sh
+```powershell
 flutter pub get
-flutter run --dart-define=DEV_MOCK=true
+flutter run
 ```
 
-Mode pengembangan menyediakan data sintetis di memori: katalog, keranjang, checkout simulasi, produk, bahan, resep/HPP, keuangan, pembelian, produksi, inventaris, modal, buku kas, laporan, pengaturan, dan ekspor. Perubahan hilang saat aplikasi dimulai ulang. Flag preview hanya berlaku pada debug build.
+Dalam debug tanpa konfigurasi layanan, ketuk **Masuk** dengan kredensial demo yang sudah terisi. Kelima tab memakai profil owner dan data sintetis di memori. Backend dan Supabase boleh mati. Untuk memilih perangkat dan memaksa mock meskipun konfigurasi live tersedia:
 
-Untuk koneksi layanan, buat file lokal yang diabaikan Git bernama `.env.staging.json`. Isi tiga nilai publik `API_BASE_URL`, `SUPABASE_URL`, dan `SUPABASE_ANON_KEY`. Base URL bisnis harus mencakup prefix versi. Gunakan kunci publishable Supabase khusus aplikasi klien.
+```powershell
+.\run_dev.ps1 -Device chrome
+# Ganti emulator-5554 sesuai hasil flutter devices
+.\run_dev.ps1 -Device emulator-5554
+# Perintah Flutter yang setara
+flutter run -d chrome --dart-define=DEV_MOCK=true
+```
 
-```sh
-flutter run --dart-define-from-file=.env.staging.json
+Di VS Code, pilih perangkat lalu jalankan **Tea Time — Development (Mock)** atau **Tea Time — Development (Live API)** lewat Run and Debug.
+
+Untuk login asli, isi file lokal `.env.staging.json` dengan `API_BASE_URL` (termasuk `/api/v1`), `SUPABASE_URL`, dan `SUPABASE_ANON_KEY` publik. Flutter membaca file hanya jika diberikan melalui `--dart-define-from-file`. Untuk API HTTP lokal saat debug gunakan `localhost` di Chrome atau `10.0.2.2` di emulator Android. Izinkan origin Chrome pada CORS backend. Petunjuk backend Express ada di [kontrak API](docs/API_CONTRACT.md).
+
+```powershell
+.\run_live.ps1 -Device chrome
+flutter run --debug --dart-define-from-file=.env.staging.json --dart-define=DEV_MOCK=false
 flutter analyze
 flutter test
 flutter build apk --release --dart-define-from-file=.env.staging.json
 ```
 
-APK berada di `build/app/outputs/flutter-apk/app-release.apk`. Build tanpa konfigurasi membuka layar penyiapan. Template Android saat ini memakai debug signing untuk build lokal. Distribusi produksi memerlukan signing milik owner.
+Pemilihan live eksplisit, konfigurasi live parsial, dan build profile/release selalu memerlukan konfigurasi yang valid. Jika layanan live gagal dihubungi, aplikasi tetap dalam mode live.
+
+APK berada di `build/app/outputs/flutter-apk/app-release.apk`. Build release tanpa konfigurasi membuka layar penyiapan. Template Android saat ini memakai debug signing untuk build lokal. Distribusi produksi memerlukan signing milik owner.
 
 ## Verifikasi visual
 

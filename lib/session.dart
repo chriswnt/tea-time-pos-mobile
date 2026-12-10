@@ -176,6 +176,7 @@ class _LoginScreenState extends State<LoginScreen> {
       email.text = 'owner@demo.invalid';
       password.text = 'teatime-demo';
       remember = true;
+      return;
     }
     restoreRemembered();
   }
@@ -215,7 +216,6 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> submit() async {
     if (busy || !form.currentState!.validate()) return;
     if (widget.onDemo != null) {
-      await saveRemembered();
       widget.onDemo!();
       return;
     }

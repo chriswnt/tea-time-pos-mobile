@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Tea Time — Development (Mock)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "flutterMode": "debug",
+      "toolArgs": ["--dart-define=DEV_MOCK=true"]
+    },
+    {
+      "name": "Tea Time — Development (Live API)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "flutterMode": "debug",
+      "toolArgs": ["--dart-define-from-file=.env.staging.json", "--dart-define=DEV_MOCK=false"]
+    }
+  ]
+}

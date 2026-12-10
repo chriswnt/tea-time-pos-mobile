@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+import 'http_client.dart' if (dart.library.io) 'http_client_io.dart';
 
 import 'config.dart';
 
@@ -43,22 +46,23 @@ class BusinessApi {
   }) async {
     var token = accessToken();
     if (token == null) throw const ApiError(401, 'NO_SESSION');
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 10);
+    final client = createClient();
     Future<dynamic> send() async {
-      final req = await client.openUrl(method, config.resource(path, query));
-      req.followRedirects = false;
-      req.headers.set('Accept', 'application/json');
-      req.headers.set('Authorization', 'Bearer $token');
-      if (intent != null) req.headers.set('Idempotency-Key', intent);
+      final req = http.Request(method, config.resource(path, query))
+        ..followRedirects = false
+        ..headers['Accept'] = 'application/json'
+        ..headers['Authorization'] = 'Bearer $token';
+      if (intent != null) req.headers['Idempotency-Key'] = intent;
       if (body != null) {
-        req.headers.contentType = ContentType.json;
-        req.write(jsonEncode(body));
+        req.headers['Content-Type'] = 'application/json; charset=utf-8';
+        req.bodyBytes = utf8.encode(jsonEncode(body));
       }
-      final res = await req.close();
-      final raw = await utf8.decoder.bind(res).join();
-      if (res.statusCode == 200 && path == 'reports/export' &&
-          res.headers.contentType?.mimeType == 'text/csv') {
+      final res = await client.send(req);
+      final raw = await utf8.decoder.bind(res.stream).join();
+      if (res.statusCode == 200 &&
+          path == 'reports/export' &&
+          res.headers['content-type']?.split(';').first.trim().toLowerCase() ==
+              'text/csv') {
         return raw;
       }
       final decoded = raw.isEmpty ? null : jsonDecode(raw);
@@ -90,12 +94,14 @@ class BusinessApi {
       if (method != 'GET') changes.value++;
       return result;
     } on ApiError catch (e) {
-      if ((e.status == 403 || e.status == 401) && path != 'me') accessDenied.value++;
+      if ((e.status == 403 || e.status == 401) && path != 'me') {
+        accessDenied.value++;
+      }
       rethrow;
     } on Exception {
       throw const ApiError(0, 'UNCONFIRMED');
     } finally {
-      client.close(force: true);
+      client.close();
     }
   }
 }

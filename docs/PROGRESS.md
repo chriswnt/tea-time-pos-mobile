@@ -1,5 +1,9 @@
 # Progres proyek
 
+## Startup lintas platform, 10 Desember 2026
+
+Login mock dari entry point normal mencapai Beranda di Android API 35 dan Chrome. Semua 39 pengujian Flutter lulus, termasuk navigasi lima tab, matriks mode debug/profile/release, checkout dan integrasi router Express lokal.
+
 ## Integrasi backend lokal, 9 Desember 2026
 
 Flutter terhubung ke router Express lokal melalui bearer JWT. Pengujian lintas repo memeriksa tiga peran, pembacaan modul, penolakan akses, refresh dan replay checkout.

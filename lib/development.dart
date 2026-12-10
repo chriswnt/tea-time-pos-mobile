@@ -383,6 +383,36 @@ class DevelopmentApi extends BusinessApi {
     ];
   }
 
+  final Json settings = {
+    'business_name': 'Tea Time', 'address': 'Jl. Melati No. 12, Bandung',
+    'timezone': 'Asia/Jakarta', 'ktm_discount_per_unit': 6000, 'revision': 1,
+    'payment_methods': ['CASH', 'QRIS', 'TRANSFER'],
+  };
+  int nextId = 1;
+  final users = <Json>[
+    {'name': 'Owner demo', 'role': 'OWNER', 'active': true, 'email': 'owner@demo.invalid'},
+  ];
+
+  Json writeRow(List<Json> rows, String method, String path, Json body) {
+    final id = path.split('/').last;
+    if (method == 'POST') {
+      final row = {...body, 'id': 'local-${nextId++}'};
+      rows.insert(0, row);
+      changes.value++;
+      return Json.of(row);
+    }
+    final index = rows.indexWhere((row) => row['id'] == id);
+    if (index < 0) throw const ApiError(404, 'NOT_FOUND');
+    if (method == 'DELETE') {
+      final removed = rows.removeAt(index);
+      changes.value++;
+      return Json.of(removed);
+    }
+    rows[index].addAll(body);
+    changes.value++;
+    return Json.of(rows[index]);
+  }
+
   @override
   Future<dynamic> request(
     String method,
@@ -392,6 +422,37 @@ class DevelopmentApi extends BusinessApi {
     String? intent,
   }) async {
     final q = query?['q'];
+    final parts = path.split('/');
+    if (method == 'GET' && path == 'users') return filtered(users, q, ['name']);
+    if (method == 'POST' && path == 'inventory/adjustments' && body != null) {
+      final row = inventory.firstWhere((r) => r['item_id'] == body['item_id']);
+      row['balance'] = body['physical_quantity'];
+      changes.value++;
+      return Json.of(row);
+    }
+    if (path.endsWith('/recipes') && method == 'POST' && body != null) {
+      final versions = recipes.putIfAbsent(parts[1], () => <Json>[]);
+      return writeRow(versions, method, path, {...body, 'status': 'DRAFT', 'version': versions.length + 1});
+    }
+    if (parts.first == 'recipes' && method == 'PATCH' && body != null) {
+      final versions = recipes.values.firstWhere((rows) => rows.any((r) => r['id'] == parts.last));
+      return writeRow(versions, method, path, body);
+    }
+    final collections = {
+      'users': users, 'ingredients': ingredients, 'members': members,
+      'capital': capital, 'expenses': expenses, 'production': production, 'purchases': purchases,
+    };
+    final rows = collections[parts.first];
+    if (rows != null && parts.length <= 2 && method != 'GET') {
+      return writeRow(rows, method, path, {
+        if (method == 'POST') 'status': 'DRAFT',
+        if (parts.first == 'users') 'active': true,
+        if (parts.first == 'purchases' && method == 'POST') ...{
+          'receipt_status': 'DRAFT', 'payment_status': 'UNPAID',
+        },
+        ...?body,
+      });
+    }
     if (path == 'dashboard') return {'summary': summary};
     if (path == 'reports/sales') {
       return {
@@ -438,12 +499,15 @@ class DevelopmentApi extends BusinessApi {
       };
     }
     if (path == 'settings') {
-      return {
-        'business_name': 'Tea Time',
-        'address': 'Jl. Melati No. 12, Bandung',
-        'timezone': 'Asia/Jakarta',
-        'ktm_discount_per_unit': 6000,
-      };
+      if (method == 'PATCH' && body != null) {
+        settings.addAll({
+          'business_name': body['brand_name'], 'address': body['brand_address'],
+          'ktm_discount_per_unit': body['ktm_discount_per_unit'],
+          'revision': (settings['revision'] as int) + 1,
+        });
+        changes.value++;
+      }
+      return {...settings, 'brand_name': settings['business_name'], 'brand_address': settings['address']};
     }
     if (path == 'sales/checkout' && method == 'POST' && body != null) {
       final lines = <Json>[];
@@ -636,32 +700,9 @@ class _DevelopmentHomeState extends State<DevelopmentHome> {
               'cash_book',
               'financial_reports',
             ],
-            'permissions': [
-              'dashboard.read',
-              'sales.checkout',
-              'products.read',
-              'products.write',
-              'sales.read',
-              'sales.void',
-              'reports.sales',
-              'reports.profit_loss',
-              'reports.cash_flow',
-              'reports.capital',
-              'ingredients.read',
-              'recipes.read',
-              'inventory.read',
-              'purchases.read',
-              'production.read',
-              'capital.read',
-              'cash.read',
-              'expenses.read',
-              'settings.read',
-              'members.read',
-            ],
-            'checkout': {
-              'payment_methods': ['CASH', 'QRIS', 'TRANSFER'],
-              'ktm_discount_per_unit': 6000,
-            },
+            'permissions': ['*'],
+            'inventory_adjustment_mode': 'physical_count',
+            'checkout': api.settings,
             'expense_categories': [
               {'id': 'cat-op', 'name': 'Operasional', 'type': 'OPERATING'},
               {'id': 'cat-util', 'name': 'Utilitas', 'type': 'OPERATING'},

@@ -3,8 +3,6 @@ export 'ui/tea_design.dart' show teaTheme;
 import 'development.dart';
 import 'ui/splash.dart';
 
-import 'package:flutter/foundation.dart';
-
 import 'config.dart';
 import 'session.dart';
 import 'session_store.dart';
@@ -14,11 +12,11 @@ import 'package:flutter/material.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const TeaTimeApp(bootstrap:true));
+  runApp(const TeaTimeApp(bootstrap: true));
 }
 
 class TeaTimeApp extends StatelessWidget {
-  const TeaTimeApp({super.key, this.config,this.bootstrap=false});
+  const TeaTimeApp({super.key, this.config, this.bootstrap = false});
   final bool bootstrap;
   final AppConfig? config;
 
@@ -28,7 +26,11 @@ class TeaTimeApp extends StatelessWidget {
       title: 'Tea Time POS',
       debugShowCheckedModeBanner: false,
       theme: teaTheme(),
-      home: bootstrap ? const _Startup() : config == null ? const BootstrapScreen() : SessionGate(config!),
+      home: bootstrap
+          ? const _Startup()
+          : config == null
+          ? const BootstrapScreen()
+          : SessionGate(config!),
     );
   }
 }
@@ -75,27 +77,56 @@ class BootstrapScreen extends StatelessWidget {
   }
 }
 
-const developmentPreview = kDebugMode && bool.fromEnvironment('DEV_MOCK');
-class _Startup extends StatefulWidget{
+class _Startup extends StatefulWidget {
   const _Startup();
-  @override State<_Startup> createState()=>_StartupState();
+  @override
+  State<_Startup> createState() => _StartupState();
 }
-class _StartupState extends State<_Startup>{
-  late Future<AppConfig?> ready=initialize();
-  bool demoSession=false;
-  Future<AppConfig?> initialize() async{
+
+class _StartupState extends State<_Startup> {
+  late Future<AppConfig?> ready = initialize();
+  final developmentPreview = AppConfig.useMock();
+  bool demoSession = false;
+  Future<AppConfig?> initialize() async {
     await WidgetsBinding.instance.endOfFrame;
-    final config=AppConfig.read();
-    if(config!=null && !developmentPreview){
-      await Supabase.initialize(url:config.auth.toString(),publishableKey:config.publicKey,
-        authOptions:FlutterAuthClientOptions(localStorage:SessionStore(config.auth.host)));
+    final config = AppConfig.read();
+    if (config != null && !developmentPreview) {
+      await Supabase.initialize(
+        url: config.auth.toString(),
+        publishableKey: config.publicKey,
+        authOptions: FlutterAuthClientOptions(
+          localStorage: SessionStore(config.auth.host),
+        ),
+      );
     }
     return config;
   }
-  @override Widget build(BuildContext context)=>FutureBuilder<AppConfig?>(future:ready,builder:(context,s){
-    if(s.connectionState!=ConnectionState.done)return const TeaSplash();
-    if(s.hasError)return Scaffold(body:Center(child:OutlinedButton(onPressed:()=>setState((){ready=initialize();}),child:const Text('Koneksi gagal · Coba lagi'))));
-    if(developmentPreview)return demoSession?DevelopmentHome(onLogout:()=>setState(()=>demoSession=false)):LoginScreen(onDemo:()=>setState(()=>demoSession=true));
-    return s.data==null ? const BootstrapScreen() : SessionGate(s.data!);
-  });
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<AppConfig?>(
+    future: ready,
+    builder: (context, s) {
+      if (s.connectionState != ConnectionState.done) return const TeaSplash();
+      if (s.hasError) {
+        return Scaffold(
+          body: Center(
+            child: OutlinedButton(
+              onPressed: () => setState(() {
+                ready = initialize();
+              }),
+              child: const Text('Koneksi gagal · Coba lagi'),
+            ),
+          ),
+        );
+      }
+      if (developmentPreview) {
+        return demoSession
+            ? DevelopmentHome(
+                onLogout: () => setState(() => demoSession = false),
+              )
+            : LoginScreen(onDemo: () => setState(() => demoSession = true));
+      }
+      return s.data == null ? const BootstrapScreen() : SessionGate(s.data!);
+    },
+  );
 }

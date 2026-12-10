@@ -18,11 +18,12 @@ Jalankan login Supabase di staging untuk owner, kasir dan finance menggunakan ko
 
 ## Blocker
 
-- Remote Git belum tersedia; push tidak dapat dilakukan.
-- `.env.staging.json` dan akun uji staging belum tersedia.
+- Akun dan koneksi staging untuk transaksi nyata masih perlu diverifikasi.
 - Verifikasi deployment staging menunggu konfigurasi dan akun uji. Kontrak lokal tersedia di ../teatime_api_be/docs/openapi.yaml.
 
 ## Selesai pada milestone ini
+
+- [x] Startup mock otomatis di debug, launcher mock/live dan verifikasi Chrome/Android (10 Desember 2026).
 
 - [x] Design system dan tema lima board.
 - [x] Splash, login, beranda, notifikasi, analitik.

@@ -37,6 +37,7 @@ dependencies:
   supabase_flutter: ^2.18.4
   provider: ^6.1.5+1
   flutter_secure_storage: ^11.2.0
+  http: ^1.6.0
   uuid: ^4.6.0
 
 dev_dependencies:
