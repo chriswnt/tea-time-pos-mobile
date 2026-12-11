@@ -1,18 +1,28 @@
 # Handoff — Live Backend Integration
 
+## Startup tanpa flag, 10 Desember 2026
+
+`flutter run` sekarang langsung memakai backend live tanpa `--dart-define-from-file`. `AppConfig.live()` mengisi define yang kosong dengan konfigurasi publik default di `lib/config.dart`:
+
+- Chrome/desktop: `http://127.0.0.1:3000/api/v1`.
+- Android non-web: `http://10.0.2.2:3000/api/v1` dipilih otomatis.
+- `SUPABASE_URL` dan publishable key proyek Tea Time.
+
+Override `--dart-define` / `--dart-define-from-file` tetap didukung untuk staging, perangkat fisik, atau backend HTTPS. `run_live.ps1` dan `.vscode/launch.json` tidak lagi memaksa file env. Konfigurasi yang ditimpa secara tidak valid tetap menampilkan pesan konfigurasi; backend yang tidak tersedia menampilkan **Coba lagi**.
+
 ## Live-only runtime, 10 Desember 2026
 
 Frontend sekarang hanya memakai Supabase Auth dan REST API Express. Development/Mock Mode, `AppConfig.useMock()`, `developmentPreview`, `demoSession`, `DevelopmentHome`, login demo, owner demo, banner development, dan fallback data lokal sudah dihapus dari `lib/`. Fixture sintetis dipindahkan ke `test/support/mock_api.dart` dan hanya diimpor oleh pengujian.
 
 ### Perubahan utama
 
-- `lib/config.dart`: `useMock` dihapus. Validasi URL dan kunci tetap dipertahankan; HTTP lokal hanya diizinkan pada debug.
-- `lib/main.dart`: startup baru `Splash → validasi konfigurasi → Supabase init → health check GET /health → session gate`. Konfigurasi tidak lengkap menampilkan instruksi; backend gagal menampilkan **Coba lagi**.
+- `lib/config.dart`: `useMock` dihapus. `AppConfig.live()` menambahkan default publik; `AppConfig.read()` memvalidasi URL dan kunci. HTTP lokal hanya diizinkan pada debug.
+- `lib/main.dart`: startup baru `Splash → validasi konfigurasi → Supabase init → health check GET /health → session gate`. Konfigurasi tidak valid menampilkan pesan; backend gagal menampilkan **Coba lagi**.
 - `lib/session.dart`: login hanya melalui Supabase Auth. Parameter `onDemo`, autofill demo, dan teks bantuan demo dihapus.
 - `lib/development.dart` dihapus. `MockApi`/`MockHome` hanya ada di test.
-- `.env.staging.json` tidak lagi memuat `DEV_MOCK`.
-- `run_dev.ps1` dihapus; `run_live.ps1` hanya memakai `--dart-define-from-file=.env.staging.json`.
-- `.vscode/launch.json` hanya memiliki konfigurasi live untuk Chrome dan Android.
+- `.env.staging.json` tidak lagi memuat `DEV_MOCK` dan bersifat opsional.
+- `run_dev.ps1` dihapus; `run_live.ps1` menjalankan `flutter run` dan meneruskan `-d` bila diberikan.
+- `.vscode/launch.json` hanya memiliki konfigurasi live untuk Chrome dan Android, tanpa `toolArgs`.
 
 ### Akun uji yang diprovisikan
 
@@ -34,11 +44,11 @@ Kata sandi dibagikan melalui kanal privat dan tidak ditulis di repository. Akun 
 ### Verifikasi
 
 - `flutter analyze`: bersih.
-- `flutter test`: 38 lulus, 6 tes live dilewati tanpa kredensial.
+- `flutter test`: 39 lulus, 6 tes live dilewati tanpa kredensial.
 - `test/live_backend_test.dart` dengan tiga akun nyata: login owner/kasir/finance, `/me`, empty state, dashboard, empat laporan, CRUD produk + cleanup, token tidak valid, kegagalan koneksi, dan logout yang mencabut refresh token.
 - `test/backend_integration_test.dart`: checkout idempotent, resep/HPP, pembelian, pengeluaran, dan laporan pada router Express + PGlite terisolasi.
-- Chrome live (build web debug + `.env.staging.json`): login owner, Beranda kosong, lima tab owner, profil, logout, login kasir (Kasir/Riwayat/Profil), login finance (Beranda/Riwayat/Keuangan/Profil), dan session restore setelah reload halaman.
-- Screenshot tersimpan di `docs/ui-review/live-login.png`, `live-dashboard-empty.png`, `live-tab-kasir.png`, `live-tab-produk.png`, `live-tab-keuangan.png`, `live-tab-lainnya.png`, `live-profile.png`, `live-cashier.png`, `live-finance.png`, `live-logout.png`, `live-session-restored.png`, dan `live-error-state.png`.
+- Chrome live (build web debug tanpa define): login owner, Beranda kosong, lima tab owner, profil, logout, login kasir (Kasir/Riwayat/Profil), login finance (Beranda/Riwayat/Keuangan/Profil), dan session restore setelah reload halaman. `flutter build web --debug` tanpa flag juga diverifikasi menampilkan login dan berhasil masuk owner.
+- Screenshot tersimpan di `docs/ui-review/live-startup-default.png`, `live-dashboard-default.png`, `live-login.png`, `live-dashboard-empty.png`, `live-tab-kasir.png`, `live-tab-produk.png`, `live-tab-keuangan.png`, `live-tab-lainnya.png`, `live-profile.png`, `live-cashier.png`, `live-finance.png`, `live-logout.png`, `live-session-restored.png`, dan `live-error-state.png`.
 
 ### Blocker dan risiko
 

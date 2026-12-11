@@ -29,6 +29,7 @@ Isi master data melalui UI owner di staging: produk, bahan, resep/HPP, akun kas,
 
 ## Selesai pada milestone live-only (10 Desember 2026)
 
+- [x] `flutter run` berjalan tanpa flag: default live publik, override opsional.
 - [x] Hapus Development/Mock Mode, owner demo, data sintetis runtime, dan fallback lokal.
 - [x] Pindahkan fixture mock ke `test/support/mock_api.dart`.
 - [x] Startup baru: validasi konfigurasi, Supabase init, health check, retry, session gate.

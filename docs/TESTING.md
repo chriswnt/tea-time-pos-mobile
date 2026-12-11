@@ -5,14 +5,15 @@ Pengujian berjalan pada host Windows menggunakan `flutter_test`, transport HTTP 
 ## Ringkasan terakhir (10 Desember 2026)
 
 - `flutter analyze`: bersih.
-- `flutter test`: 38 lulus; 6 tes live dilewati bila kredensial tidak tersedia.
+- `flutter test`: 39 lulus; 6 tes live dilewati bila kredensial tidak tersedia.
 - Live test tiga peran: lulus.
 - Verifikasi Chrome live dengan backend dan Supabase asli: lulus.
 
-## Cakupan otomatis (38 test)
+## Cakupan otomatis (39 test)
 
 | Skenario | Bukti |
 |---|---|
+| Default live tersedia tanpa dart-define dan override menang | config_test |
 | URL berversi, aturan HTTP debug, token Bearer, envelope JSON | config_test, api_test |
 | Startup tanpa konfigurasi menampilkan instruksi, validasi login | startup_test, widget_test, login_test |
 | Pencabutan izin saat detail terbuka | permission_refresh_test |
@@ -57,7 +58,7 @@ Hasil 10 Desember 2026:
 
 ## Verifikasi UI live Chrome
 
-Build web debug dengan `.env.staging.json`, disajikan lokal, lalu diuji melalui Chrome DevTools Protocol:
+Build web debug tanpa define, disajikan lokal, lalu diuji melalui Chrome DevTools Protocol:
 
 - Login owner → Beranda menampilkan `Owner Tea Time`, pendapatan `Rp0`, transaksi `0`, pengeluaran `—`.
 - Lima tab owner: Beranda, Kasir, Produk, Keuangan, Lainnya.
@@ -69,7 +70,8 @@ Build web debug dengan `.env.staging.json`, disajikan lokal, lalu diuji melalui 
 - Login kasir: tab Kasir/Riwayat/Profil, katalog kosong.
 - Login finance: Beranda/Riwayat/Keuangan/Profil, tanpa CTA transaksi.
 - Session restore: reload halaman setelah login owner mengembalikan Beranda dan nama akun tanpa login ulang (`live-session-restored.png`).
-- Screenshot: `docs/ui-review/live-login.png`, `live-dashboard-empty.png`, `live-tab-kasir.png`, `live-tab-produk.png`, `live-tab-keuangan.png`, `live-tab-lainnya.png`, `live-profile.png`, `live-cashier.png`, `live-finance.png`, `live-logout.png`, `live-session-restored.png`, `live-error-state.png`.
+- No-flag startup: `flutter build web --debug` tanpa `--dart-define` menampilkan login dan berhasil masuk sebagai owner memakai default `lib/config.dart` (`live-startup-default.png`, `live-dashboard-default.png`).
+- Screenshot: `docs/ui-review/live-startup-default.png`, `live-dashboard-default.png`, `live-login.png`, `live-dashboard-empty.png`, `live-tab-kasir.png`, `live-tab-produk.png`, `live-tab-keuangan.png`, `live-tab-lainnya.png`, `live-profile.png`, `live-cashier.png`, `live-finance.png`, `live-logout.png`, `live-session-restored.png`, `live-error-state.png`.
 - Error state backend tidak tersedia: build debug dengan `API_BASE_URL=http://127.0.0.1:9/api/v1` menampilkan pesan "Tidak dapat terhubung ke layanan Tea Time" dan tombol **Coba lagi** (`live-error-state.png`).
 
 ## Tidak dijalankan / belum diverifikasi

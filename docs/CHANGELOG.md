@@ -1,5 +1,20 @@
 # Changelog
 
+## 10 Desember 2026 — Startup tanpa flag
+
+### Ditambahkan
+
+- `AppConfig.live()` dengan konfigurasi publik default di `lib/config.dart`: `127.0.0.1:3000` untuk Chrome/desktop, `10.0.2.2:3000` untuk Android non-web, serta Supabase URL dan publishable key proyek.
+- Tes `AppConfig.live()` untuk memastikan default tersedia dan override tetap menang.
+
+### Diubah
+
+- `flutter run` sekarang langsung berjalan tanpa `--dart-define-from-file`.
+- `run_live.ps1` menjalankan `flutter run` biasa; `.vscode/launch.json` tidak lagi memaksa file env.
+- Pesan konfigurasi startup menjelaskan default dan cara override.
+- Dokumentasi runbook diperbarui: `flutter run` sebagai jalur utama, override hanya untuk staging/device/HTTPS.
+- Total tes menjadi 39 (6 tes live dilewati tanpa kredensial).
+
 ## 10 Desember 2026 — Mock removal dan backend live
 
 ### Dihapus

@@ -1,5 +1,16 @@
 # Progres proyek
 
+## Startup tanpa flag, 10 Desember 2026
+
+**Selesai.** `flutter run` berjalan tanpa parameter konfigurasi.
+
+- `AppConfig.live()` mengisi define kosong dengan konfigurasi publik default di `lib/config.dart`.
+- Default Chrome/desktop `127.0.0.1:3000`; default Android non-web `10.0.2.2:3000`; Supabase URL dan publishable key proyek.
+- `--dart-define` dan `--dart-define-from-file` tetap tersedia untuk override staging/perangkat fisik/HTTPS.
+- `run_live.ps1` dan `.vscode/launch.json` tidak lagi memaksa `.env.staging.json`.
+- Pesan konfigurasi dan tes startup diperbarui; ditambahkan tes `AppConfig.live()`.
+- `flutter analyze` bersih dan `flutter test` lulus 39 test (6 tes live dilewati tanpa kredensial).
+
 ## Mock removal dan integrasi backend live, 10 Desember 2026
 
 **Selesai.** Runtime frontend sekarang sepenuhnya live.
@@ -7,14 +18,14 @@
 - Development/Mock Mode dihapus dari `lib/`: `useMock`, `developmentPreview`, `demoSession`, `DevelopmentHome`, login demo, owner demo, banner data contoh, dan fallback lokal.
 - `lib/development.dart` dihapus; fixture pindah ke `test/support/mock_api.dart`.
 - Startup baru: Splash → validasi konfigurasi → Supabase init → health check `GET /health` → session check → Login/Dashboard. Konfigurasi tidak valid menampilkan instruksi; backend gagal menampilkan tombol **Coba lagi**.
-- `.env.staging.json`, `run_live.ps1`, dan `.vscode/launch.json` hanya memakai konfigurasi live. `run_dev.ps1` dihapus.
+- `.env.staging.json`, `run_live.ps1`, dan `.vscode/launch.json` memakai konfigurasi live. `run_dev.ps1` dihapus.
 - Tiga akun Supabase Auth diprovisikan: `owner@teatime.id` (OWNER), `kasir@teatime.id` (CASHIER), `finance@teatime.id` (FINANCE).
 - Migration backend `001`–`006` diterapkan ke Supabase live. Verifier backend diperbaiki agar mendukung token ES256 melalui JWKS sekaligus HS256 legacy.
 
 **Pengujian**
 
 - `flutter analyze`: bersih.
-- `flutter test`: 38 lulus; 6 tes live dilewati tanpa kredensial.
+- `flutter test`: 39 lulus; 6 tes live dilewati tanpa kredensial.
 - Live test tiga peran: login Supabase, `/me`, empty state, dashboard, empat laporan, CRUD produk, token invalid, kegagalan koneksi, logout/refresh revocation.
 - Chrome live: owner (Beranda, Kasir, Produk, Keuangan, Lainnya, Profil, logout), kasir (Kasir/Riwayat/Profil), finance (Beranda/Riwayat/Keuangan/Profil). Screenshot `docs/ui-review/live-*.png`.
 
