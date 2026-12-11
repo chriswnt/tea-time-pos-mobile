@@ -27,7 +27,7 @@ Tema Material 3 memakai latar krem `#FAF7F0`, permukaan putih, teks `#26231F`, a
 
 ## Verifikasi visual
 
-1. Jalankan `flutter build apk --debug --dart-define-from-file=.env.android.json` lalu pasang di emulator.
+1. Jalankan `flutter build apk --debug` (default live) atau tambahkan `--dart-define-from-file` untuk alamat lain, lalu pasang di emulator.
 2. Gunakan `python tools/ui_review.py` untuk navigasi dan screenshot.
 3. Simpan screenshot di `docs/ui-review/` dengan nama `NN-nama-halaman.png` atau `live-*.png` untuk verifikasi live.
 4. Bandingkan dengan board terkait sebelum menyatakan selesai.

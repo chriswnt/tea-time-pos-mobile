@@ -9,7 +9,21 @@ Tampilan mengikuti lima board final di `docs/design-references/`. Screenshot ver
 1. Backend Express berjalan di `http://127.0.0.1:3000` dengan database Supabase yang sudah dimigrasikan.
 2. Endpoint `GET /api/v1/health` mengembalikan `status: ok` dan `database: ok`.
 3. Akun Supabase Auth aktif dengan profil di tabel `profiles`.
-4. File lokal `.env.staging.json` berisi:
+
+Tidak ada file konfigurasi wajib untuk `flutter run`. Aplikasi membawa nilai publik default:
+
+- Chrome/desktop: `http://127.0.0.1:3000/api/v1`.
+- Android Emulator: `http://10.0.2.2:3000/api/v1` dipilih otomatis saat target Android non-web.
+- `SUPABASE_URL` dan `SUPABASE_ANON_KEY` proyek Tea Time.
+
+Nilai tersebut adalah konfigurasi client publik. Jangan pernah menaruh service-role key, JWT secret, atau password database di repo frontend. Untuk environment lain, timpa nilainya:
+
+```powershell
+flutter run --dart-define=API_BASE_URL=https://api.example/api/v1
+flutter run --dart-define-from-file=.env.staging.json
+```
+
+File `.env.staging.json` bersifat opsional dan tidak di-commit:
 
 ```json
 {
@@ -19,28 +33,32 @@ Tampilan mengikuti lima board final di `docs/design-references/`. Screenshot ver
 }
 ```
 
-Jangan pernah menaruh service-role key, JWT secret, atau password database di repo frontend.
-
 ## Menjalankan aplikasi
 
-### Chrome
+### Chrome / desktop
 
 ```powershell
 flutter pub get
-flutter run -d chrome --dart-define-from-file=.env.staging.json
+flutter run
 ```
 
-Atau lewat launcher yang tersedia:
+Tanpa argumen tambahan, aplikasi langsung memakai backend live default. Untuk memilih Chrome secara eksplisit gunakan `flutter run -d chrome`, atau jalankan launcher:
 
 ```powershell
 .\run_live.ps1 -Device chrome
 ```
 
-Konfigurasi Run and Debug VS Code **Tea Time — Chrome (Live API)** menjalankan perintah yang sama.
+Konfigurasi Run and Debug VS Code **Tea Time — Chrome (Live API)** juga tidak memerlukan parameter tambahan.
 
 ### Android Emulator
 
-Emulator tidak dapat menjangkau `127.0.0.1` host. Gunakan `10.0.2.2`:
+Default otomatis memakai `10.0.2.2`, jadi emulator dapat dijalankan tanpa file env:
+
+```powershell
+flutter run -d <emulator-id>
+```
+
+Untuk mengganti alamat secara eksplisit:
 
 ```powershell
 # .env.android.json
@@ -52,10 +70,10 @@ Lihat ID perangkat dengan `flutter devices`. Konfigurasi VS Code **Tea Time — 
 
 ### Perangkat Android Fisik
 
-Gunakan alamat LAN host (mis. `http://192.168.1.10:3000/api/v1`) atau backend HTTPS. Pastikan ponsel dan komputer berada di jaringan yang sama serta firewall mengizinkan port 3000. Build release memerlukan HTTPS.
+Gunakan alamat LAN host (mis. `http://192.168.1.10:3000/api/v1`) atau backend HTTPS. Pastikan ponsel dan komputer berada di jaringan yang sama serta firewall mengizinkan port 3000. Perangkat fisik tidak memakai default emulator; timpa alamatnya. Build release memerlukan HTTPS.
 
 ```powershell
-flutter run -d <device-id> --dart-define-from-file=.env.device.json
+flutter run -d <device-id> --dart-define=API_BASE_URL=http://192.168.1.10:3000/api/v1
 flutter build apk --release --dart-define-from-file=.env.device.json
 ```
 
@@ -124,7 +142,7 @@ Provider menyimpan keranjang. Sesi dan intent pembayaran tertunda disimpan di se
 
 ## Status verifikasi
 
-- `flutter analyze` bersih dan `flutter test` lulus (38 test, 6 tes live dilewati tanpa kredensial).
+- `flutter analyze` bersih dan `flutter test` lulus (39 test, 6 tes live dilewati tanpa kredensial).
 - Tes live dengan tiga akun nyata lulus: login, `/me`, produk kosong, dashboard, empat laporan, CRUD produk, penolakan sesi, kegagalan koneksi, dan pencabutan refresh token saat logout.
 - UI live di Chrome diverifikasi untuk Beranda, Kasir, Produk, Keuangan, Lainnya, Profil, serta peran kasir dan finance.
 - Database bisnis masih kosong: belum ada produk, bahan, akun kas, saldo awal, atau transaksi. Isi master data melalui aplikasi sebelum go-live.

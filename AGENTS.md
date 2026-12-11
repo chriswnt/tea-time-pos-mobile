@@ -7,7 +7,7 @@ Panduan kerja untuk AI agent atau developer yang melanjutkan repository ini.
 - Frontend redesign lima board final di `docs/design-references/` tetap dipertahankan.
 - Runtime **live-only**: seluruh data bisnis berasal dari REST API Express dan Supabase Auth. Tidak ada Development/Mock Mode, data demo, owner demo, atau fallback lokal di `lib/`.
 - Startup: Splash → validasi konfigurasi → inisialisasi Supabase → health check backend → session check → Login/Dashboard.
-- `flutter analyze` bersih dan `flutter test` lulus 38 pengujian; 6 tes live dilewati bila kredensial tidak diberikan.
+- `flutter analyze` bersih dan `flutter test` lulus 39 pengujian; 6 tes live dilewati bila kredensial tidak diberikan. `flutter run` langsung memakai default live.
 - Verifikasi live Chrome: login tiga peran, dashboard real user, empty state, navigasi lima tab, profil, logout, CRUD produk, laporan, dan pemetaan error.
 - Database bisnis live masih kosong (produk, bahan, kas, saldo awal, transaksi). Empty state adalah perilaku yang benar.
 - Repository frontend belum memiliki remote Git. Push tidak dapat dilakukan sampai remote disediakan pemilik repo.
@@ -18,7 +18,7 @@ Panduan kerja untuk AI agent atau developer yang melanjutkan repository ini.
 - `Provider` menyimpan state keranjang. Repository/service layer dan REST client dipertahankan.
 - Supabase Auth menangani sesi. Data bisnis melalui REST API backend terpisah (`tea-time-pos-api`).
 - Frontend tidak boleh mengakses tabel Supabase langsung. Backend adalah otoritas stok, HPP, kas, laporan, izin, dan audit.
-- Konfigurasi live dibaca dari `.env.staging.json` melalui `--dart-define-from-file`. Jangan commit kredensial, service-role key, JWT secret, atau password database.
+- Konfigurasi live memakai nilai publik default di `lib/config.dart` sehingga `flutter run` langsung berjalan. `--dart-define` atau `--dart-define-from-file=.env.staging.json` hanya untuk menimpa. Jangan commit kredensial server, service-role key, JWT secret, atau password database.
 - Fixture mock hanya boleh berada di `test/support/` dan tidak boleh diimpor oleh `lib/`.
 
 ## Perintah penting
@@ -27,13 +27,14 @@ Panduan kerja untuk AI agent atau developer yang melanjutkan repository ini.
 flutter pub get
 flutter analyze
 flutter test
-flutter run -d chrome --dart-define-from-file=.env.staging.json
+flutter run
+flutter run -d chrome
 .\run_live.ps1 -Device chrome
-flutter build web --debug --dart-define-from-file=.env.staging.json
-flutter build apk --release --dart-define-from-file=.env.staging.json
+flutter build web --debug
+flutter build apk --release --dart-define-from-file=.env.device.json
 ```
 
-Android Emulator memakai `API_BASE_URL=http://10.0.2.2:3000/api/v1` di file env terpisah. Perangkat fisik memakai IP LAN host atau backend HTTPS.
+`flutter run` memakai default live: `127.0.0.1:3000` untuk Chrome/desktop dan `10.0.2.2:3000` untuk Android non-web. Timpa dengan `--dart-define` atau `--dart-define-from-file` bila backend berada di alamat lain. Build release memerlukan HTTPS.
 
 Tes live opt-in:
 
@@ -86,7 +87,7 @@ Gunakan `ADB_SERIAL` bila emulator bukan `emulator-5580`. Jangan mengklaim verif
 1. Jangan mengubah technology stack, struktur repository backend, atau memisahkan frontend/backend.
 2. Jangan membuat desain alternatif. Semua halaman harus mengacu lima board final.
 3. Jangan menambahkan kembali mock mode, data demo runtime, atau fallback lokal. Jika API gagal, tampilkan error/empty state.
-4. Pertahankan Provider, REST API, Supabase Auth, permission check, dan Production Mode.
+4. Pertahankan Provider, REST API, Supabase Auth, permission check, dan aturan runtime live-only.
 5. Pertahankan perilaku idempotent checkout dan penyimpanan intent di secure storage.
 6. Setiap perubahan wajib melewati `flutter analyze` dan `flutter test`.
 7. Setelah perubahan visual, jalankan aplikasi live, ambil screenshot, bandingkan dengan board, dan simpan di `docs/ui-review/`.

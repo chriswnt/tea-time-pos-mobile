@@ -27,7 +27,7 @@ Tea Time POS adalah aplikasi kasir internal Android berbasis Flutter untuk usaha
 
 ## Mode runtime
 
-- **Live-only**: `--dart-define-from-file=.env.staging.json` wajib untuk menjalankan aplikasi. Membaca `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`; startup melakukan validasi konfigurasi, inisialisasi Supabase, health check backend, lalu session gate.
+- **Live-only**: `flutter run` langsung memakai konfigurasi publik default. Membaca `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (nilai default di `lib/config.dart`, dapat ditimpa dengan `--dart-define`); startup melakukan validasi konfigurasi, inisialisasi Supabase, health check backend, lalu session gate.
 - Tidak ada Development/Mock Mode. Tidak ada data demo, owner demo, atau fallback lokal.
 - Tanpa konfigurasi, aplikasi menampilkan pesan konfigurasi yang jelas; bila backend tidak dapat dijangkau, tampil error state dengan tombol **Coba lagi**.
 - Supabase Auth menangani sesi; seluruh data bisnis melalui REST API dan tidak ada akses langsung ke tabel Supabase dari frontend.

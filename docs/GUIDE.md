@@ -25,6 +25,6 @@ Ikon lonceng membuka **Notifikasi** (filter Semua/Transaksi/Stok/Sistem). Ikon g
 
 ## Koneksi layanan
 
-Aplikasi selalu memakai backend Tea Time dan Supabase Auth. Tidak ada mode data sintetis. Jika backend tidak dapat dijangkau, aplikasi menampilkan error dengan tombol **Coba lagi**; jika daftar masih kosong, empty state ditampilkan sampai owner mengisi master data.
+Aplikasi selalu memakai backend Tea Time dan Supabase Auth. Jalankan `flutter run` tanpa argumen; konfigurasi publik default sudah tersedia dan hanya perlu ditimpa untuk staging atau perangkat lain. Tidak ada mode data sintetis. Jika backend tidak dapat dijangkau, aplikasi menampilkan error dengan tombol **Coba lagi**; jika daftar masih kosong, empty state ditampilkan sampai owner mengisi master data.
 
 Akun uji: `owner@teatime.id`, `kasir@teatime.id`, dan `finance@teatime.id`. Kata sandi dibagikan melalui kanal privat. Ganti kata sandi sebelum go-live.
