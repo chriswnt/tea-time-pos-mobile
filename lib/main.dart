@@ -19,8 +19,14 @@ Future<void> main() async {
 }
 
 class TeaTimeApp extends StatelessWidget {
-  const TeaTimeApp({super.key, this.config, this.bootstrap = false});
+  const TeaTimeApp({
+    super.key,
+    this.config,
+    this.bootstrap = false,
+    this.liveDefaults = true,
+  });
   final bool bootstrap;
+  final bool liveDefaults;
   final AppConfig? config;
 
   @override
@@ -30,7 +36,7 @@ class TeaTimeApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: teaTheme(),
       home: bootstrap
-          ? const _Startup()
+          ? _Startup(liveDefaults: liveDefaults)
           : config == null
           ? const BootstrapScreen()
           : SessionGate(config!),
@@ -69,8 +75,9 @@ class BootstrapScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'API_BASE_URL, SUPABASE_URL, dan SUPABASE_ANON_KEY wajib tersedia. '
-                    'Jalankan aplikasi dengan --dart-define-from-file=.env.staging.json.',
+                    'API_BASE_URL, SUPABASE_URL, dan SUPABASE_ANON_KEY tidak valid. '
+                    'Nilai default tersedia untuk flutter run; gunakan '
+                    '--dart-define atau --dart-define-from-file untuk menimpa.',
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -118,7 +125,8 @@ Future<void> _checkBackend(AppConfig config) async {
 }
 
 class _Startup extends StatefulWidget {
-  const _Startup();
+  const _Startup({required this.liveDefaults});
+  final bool liveDefaults;
   @override
   State<_Startup> createState() => _StartupState();
 }
@@ -128,7 +136,7 @@ class _StartupState extends State<_Startup> {
 
   Future<AppConfig> initialize() async {
     await WidgetsBinding.instance.endOfFrame;
-    final config = AppConfig.read();
+    final config = widget.liveDefaults ? AppConfig.live() : AppConfig.read();
     if (config == null) throw const _ConfigurationError();
     if (!_supabaseReady) {
       await Supabase.initialize(
