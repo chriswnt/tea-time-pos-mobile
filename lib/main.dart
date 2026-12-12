@@ -108,7 +108,7 @@ Future<void> _checkBackend(AppConfig config) async {
           config.resource('health'),
           headers: const {'Accept': 'application/json'},
         )
-        .timeout(const Duration(seconds: 10));
+        .timeout(config.timeout);
     if (response.statusCode != 200) throw const _ConnectionError();
     final body = jsonDecode(response.body);
     final data = body is Map ? body['data'] : null;

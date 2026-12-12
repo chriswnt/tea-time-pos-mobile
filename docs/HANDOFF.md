@@ -1,5 +1,16 @@
 # Handoff — Live Backend Integration
 
+## Backend production Render, 12 Desember 2026
+
+- Release default: `https://tea-time-pos-api.onrender.com/api/v1`; health `status: ok`, `database: ok`.
+- Debug default tetap lokal: Chrome/desktop `127.0.0.1:3000`, Android Emulator `10.0.2.2:3000`.
+- Debug terhadap production tanpa USB/ADB reverse: `.\run_live.ps1 -Production -Device <device>`.
+- Timeout remote 90 detik dan koneksi 30 detik untuk cold start Render Free; health check memakai timeout yang sama.
+- Tidak ada retry otomatis untuk request mutasi. Checkout menyimpan intent dan mengirim ulang `Idempotency-Key` yang sama; `recovery_test` memverifikasi replay dengan kunci yang sama.
+- Verifikasi: 52 tes lulus, 6 tes live dilewati karena kredensial tidak tersedia; health/database Render, endpoint tanpa auth 401, Supabase Auth terjangkau.
+- APK release: `build/app/outputs/flutter-apk/app-release.apk` (55,1 MB); split arm64 20,1 MB, armeabi-v7a 17,7 MB, x86_64 21,5 MB. APK memakai debug signing dan siap di-install untuk pengujian; Play Store memerlukan keystore release.
+- Bukti startup production di emulator tanpa ADB reverse: [render-release-login.png](ui-review/render-release-login.png). Login dengan akun nyata belum dijalankan karena kata sandi tidak tersedia.
+
 ## Pembersihan file tidak terpakai, 11 Desember 2026
 
 Tidak ada file Dart yatim: seluruh `lib/` reachable dari `main.dart`, termasuk `http_client_io.dart` melalui conditional import. `cupertino_icons` dihapus dari `pubspec.yaml`. Aset runtime hanya font Inter dan Cormorant Garamond; file OFL tetap disimpan untuk lisensi. `build/` dan `.dart_tool/` sudah dibersihkan, jadi jalankan `flutter build apk` untuk membuat APK baru. `android/.gradle` (~19 MB) sengaja dipertahankan sebagai cache build. Dokumentasi dan screenshot di `docs/` tidak dihapus karena menjadi referensi visual dan bukti verifikasi.
@@ -84,7 +95,7 @@ Kata sandi dibagikan melalui kanal privat dan tidak ditulis di repository. Akun 
 
 ### Blocker dan risiko
 
-- Repository frontend belum memiliki remote Git; push belum mungkin. Backend memiliki remote GitHub.
+- Kata sandi akun uji tidak tersedia, sehingga live E2E terautentikasi belum dijalankan pada production Render.
 - Belum ada akun kas, saldo awal kas, opening stock, produk, atau bahan. Checkout live belum dijalankan agar tidak meninggalkan transaksi uji pada database owner; jalur checkout diuji pada database PGlite terisolasi.
 - Perangkat Android fisik dan printer thermal belum diuji.
 - Kebijakan KTM, refund, opening balance, dan go-live masih menunggu persetujuan owner.
@@ -92,10 +103,10 @@ Kata sandi dibagikan melalui kanal privat dan tidak ditulis di repository. Akun 
 
 ## Exact next task
 
-1. Isi master data melalui UI owner: produk, bahan, resep/HPP, akun kas, dan saldo awal yang disetujui owner.
-2. Setelah akun kas tersedia, lakukan satu checkout uji terkontrol di staging dan void dengan alasan yang jelas; verifikasi buku kas dan laporan.
-3. Verifikasi Android Emulator dengan `API_BASE_URL=http://10.0.2.2:3000/api/v1`, lalu perangkat fisik dengan IP LAN/HTTPS.
-4. Sediakan remote Git frontend dan push milestone.
+1. Jalankan live E2E dengan kredensial owner/kasir/finance terhadap `https://tea-time-pos-api.onrender.com/api/v1`.
+2. Isi master data melalui UI owner: produk, bahan, resep/HPP, akun kas, dan saldo awal yang disetujui owner.
+3. Setelah akun kas tersedia, lakukan satu checkout uji terkontrol di production dan void dengan alasan yang jelas; verifikasi buku kas dan laporan.
+4. Verifikasi perangkat Android fisik dengan APK release production.
 
 ## Riwayat redesign (9 Desember 2026)
 
@@ -103,9 +114,9 @@ Redesign berdasarkan lima board final sudah selesai dan tidak boleh diubah arah 
 
 ## Catatan Git
 
-- Branch `main`.
-- Frontend belum memiliki remote; `git remote -v` kosong.
-- Backend memiliki remote `https://github.com/chriswnt/tea-time-pos-api.git`.
-- Jangan membuat empty commit atau memanipulasi history.
+- Branch `main`, tracking `origin/main`.
+- Frontend remote: `https://github.com/chriswnt/tea-time-pos-mobile.git`.
+- Backend remote: `https://github.com/chriswnt/tea-time-pos-api.git`.
+- Jangan membuat empty commit, menambahkan co-author AI, atau memanipulasi history.
 
-Terakhir diperbarui: 10 Desember 2026.
+Terakhir diperbarui: 12 Desember 2026.

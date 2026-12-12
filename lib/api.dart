@@ -115,13 +115,13 @@ class BusinessApi {
     try {
       dynamic result;
       try {
-        result = await send().timeout(const Duration(seconds: 20));
+        result = await send().timeout(config.timeout);
       } on ApiError catch (e) {
         if (e.status != 401 || refreshSession == null) rethrow;
         await refreshSession!();
         token = accessToken();
         if (token == null) throw const ApiError(401, 'NO_SESSION');
-        result = await send().timeout(const Duration(seconds: 20));
+        result = await send().timeout(config.timeout);
       }
       if (method != 'GET') changes.value++;
       return result;

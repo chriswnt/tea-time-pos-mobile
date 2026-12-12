@@ -6,14 +6,15 @@ Tampilan mengikuti lima board final di `docs/design-references/`. Screenshot ver
 
 ## Prasyarat
 
-1. Backend Express berjalan di `http://127.0.0.1:3000` dengan database Supabase yang sudah dimigrasikan.
+1. Backend production berjalan di `https://tea-time-pos-api.onrender.com`; untuk pengembangan lokal, backend Express dapat berjalan di `http://127.0.0.1:3000`.
 2. Endpoint `GET /api/v1/health` mengembalikan `status: ok` dan `database: ok`.
 3. Akun Supabase Auth aktif dengan profil di tabel `profiles`.
 
 Tidak ada file konfigurasi wajib untuk `flutter run`. Aplikasi membawa nilai publik default:
 
-- Chrome/desktop: `http://127.0.0.1:3000/api/v1`.
-- Android Emulator: `http://10.0.2.2:3000/api/v1` dipilih otomatis saat target Android non-web.
+- Build release (APK/AAB): `https://tea-time-pos-api.onrender.com/api/v1`.
+- Debug Chrome/desktop: `http://127.0.0.1:3000/api/v1`.
+- Debug Android Emulator: `http://10.0.2.2:3000/api/v1` dipilih otomatis saat target Android non-web.
 - `SUPABASE_URL` dan `SUPABASE_ANON_KEY` proyek Tea Time.
 
 Nilai tersebut adalah konfigurasi client publik. Jangan pernah menaruh service-role key, JWT secret, atau password database di repo frontend. Untuk environment lain, timpa nilainya:
@@ -68,6 +69,19 @@ flutter run -d <emulator-id> --dart-define-from-file=.env.android.json
 
 Lihat ID perangkat dengan `flutter devices`. Konfigurasi VS Code **Tea Time — Android (Live API)** memakai perangkat Android yang dipilih di status bar.
 
+### Backend production Render
+
+Build release otomatis memakai backend Render. Untuk menjalankan debug terhadap production tanpa USB maupun ADB reverse:
+
+```powershell
+.\run_live.ps1 -Production -Device chrome
+.\run_live.ps1 -Production -Device <emulator-id>
+```
+
+Health check production: `https://tea-time-pos-api.onrender.com/api/v1/health`.
+
+Request remote memakai timeout 90 detik dan koneksi 30 detik untuk menyerap cold start Render Free. Tidak ada retry otomatis untuk request mutasi; checkout menyimpan intent dan mengirim ulang `Idempotency-Key` yang sama sehingga transaksi tidak tercatat dua kali.
+
 ### Perangkat Android Fisik
 
 Untuk memakai backend lokal di port 3000, hubungkan ponsel melalui USB dan aktifkan USB debugging. Gunakan ID dari `adb devices`. Skrip berikut memasang ulang penerusan port ADB dan menjalankan aplikasi debug dengan alamat loopback ponsel.
@@ -77,13 +91,13 @@ adb devices
 .\run_live.ps1 -Usb -Device <device-id>
 ```
 
-Untuk APK release, isi `API_BASE_URL` dengan URL backend HTTPS yang dapat dijangkau ponsel.
+Untuk APK release, API default sudah memakai backend Render HTTPS sehingga tidak perlu file env. Override hanya diperlukan untuk backend lain.
 
 ```powershell
-flutter build apk --release --dart-define-from-file=.env.device.json
+flutter build apk --release
 ```
 
-APK berada di `build/app/outputs/flutter-apk/app-release.apk`.
+APK berada di `build/app/outputs/flutter-apk/app-release.apk`. Untuk ukuran lebih kecil, gunakan `--split-per-abi`.
 
 ## Alur startup
 
@@ -148,9 +162,10 @@ Provider menyimpan keranjang. Sesi dan intent pembayaran tertunda disimpan di se
 
 ## Status verifikasi
 
-- `flutter analyze` bersih dan `flutter test` lulus (49 test, 6 tes live dilewati tanpa kredensial).
-- Tes live dengan tiga akun nyata lulus: login, `/me`, produk kosong, dashboard, empat laporan, CRUD produk, penolakan sesi, kegagalan koneksi, dan pencabutan refresh token saat logout.
-- UI live di Chrome diverifikasi untuk Beranda, Kasir, Produk, Keuangan, Lainnya, Profil, serta peran kasir dan finance.
+- `flutter analyze` bersih dan `flutter test` lulus (52 test, 6 tes live dilewati tanpa kredensial).
+- Health Render: `status: ok`, `database: ok`.
+- APK release dipasang di emulator tanpa ADB reverse dan mencapai layar login production. Screenshot: `docs/ui-review/render-release-login.png`.
+- Tes live dengan akun nyata belum dijalankan pada sesi ini karena kredensial tidak diberikan; jalur API tetap dicakup `backend_integration_test` dengan Express + PGlite.
 - Database bisnis masih kosong: belum ada produk, bahan, akun kas, saldo awal, atau transaksi. Isi master data melalui aplikasi sebelum go-live.
 - Koneksi backend dan startup hingga layar login telah diuji pada HP Android fisik melalui USB. Alur transaksi dan printer thermal pada perangkat fisik masih perlu diuji.
 

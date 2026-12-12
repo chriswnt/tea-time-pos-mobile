@@ -7,10 +7,11 @@ Panduan kerja untuk AI agent atau developer yang melanjutkan repository ini.
 - Frontend redesign lima board final di `docs/design-references/` tetap dipertahankan.
 - Runtime **live-only**: seluruh data bisnis berasal dari REST API Express dan Supabase Auth. Tidak ada Development/Mock Mode, data demo, owner demo, atau fallback lokal di `lib/`.
 - Startup: Splash → validasi konfigurasi → inisialisasi Supabase → health check backend → session check → Login/Dashboard.
-- `flutter analyze` bersih dan `flutter test` lulus 49 pengujian; 6 tes live dilewati bila kredensial tidak diberikan. `flutter run` langsung memakai default live.
+- `flutter analyze` bersih dan `flutter test` lulus 52 pengujian; 6 tes live dilewati bila kredensial tidak diberikan. `flutter run` langsung memakai default live.
+- Backend production: `https://tea-time-pos-api.onrender.com/api/v1` (health `status: ok`, `database: ok`). Build release memakai URL ini; debug memakai backend lokal.
 - Verifikasi live Chrome: login tiga peran, dashboard real user, empty state, navigasi lima tab, profil, logout, CRUD produk, laporan, dan pemetaan error.
 - Database bisnis live masih kosong (produk, bahan, kas, saldo awal, transaksi). Empty state adalah perilaku yang benar.
-- Repository frontend belum memiliki remote Git. Push tidak dapat dilakukan sampai remote disediakan pemilik repo.
+- Repository frontend memiliki remote `https://github.com/chriswnt/tea-time-pos-mobile.git`. Jangan menambahkan co-author AI pada commit.
 
 ## Stack dan batas arsitektur
 
@@ -18,7 +19,7 @@ Panduan kerja untuk AI agent atau developer yang melanjutkan repository ini.
 - `Provider` menyimpan state keranjang. Repository/service layer dan REST client dipertahankan.
 - Supabase Auth menangani sesi. Data bisnis melalui REST API backend terpisah (`tea-time-pos-api`).
 - Frontend tidak boleh mengakses tabel Supabase langsung. Backend adalah otoritas stok, HPP, kas, laporan, izin, dan audit.
-- Konfigurasi live memakai nilai publik default di `lib/config.dart` sehingga `flutter run` langsung berjalan. `--dart-define` atau `--dart-define-from-file=.env.staging.json` hanya untuk menimpa. Jangan commit kredensial server, service-role key, JWT secret, atau password database.
+- Konfigurasi live memakai nilai publik default di `lib/config.dart`: release ke Render, debug ke backend lokal. `--dart-define` atau `--dart-define-from-file=.env.staging.json` hanya untuk menimpa. Jangan commit kredensial server, service-role key, JWT secret, atau password database.
 - Fixture mock hanya boleh berada di `test/support/` dan tidak boleh diimpor oleh `lib/`.
 
 ## Perintah penting
@@ -30,15 +31,18 @@ flutter test
 flutter run
 flutter run -d chrome
 .\run_live.ps1 -Device chrome
+.\run_live.ps1 -Production -Device chrome
 flutter build web --debug
-flutter build apk --release --dart-define-from-file=.env.device.json
+flutter build apk --release
+flutter build apk --release --split-per-abi
 ```
 
-`flutter run` memakai default live: `127.0.0.1:3000` untuk Chrome/desktop dan `10.0.2.2:3000` untuk Android non-web. Timpa dengan `--dart-define` atau `--dart-define-from-file` bila backend berada di alamat lain. Build release memerlukan HTTPS.
+Debug memakai default lokal: `127.0.0.1:3000` untuk Chrome/desktop dan `10.0.2.2:3000` untuk Android non-web. `-Production` menimpa ke Render. Build release otomatis memakai Render HTTPS. Request remote memakai timeout 90 detik (koneksi 30 detik) untuk cold start; jangan menambahkan retry otomatis untuk mutasi, dan pertahankan idempotency key checkout.
 
 Tes live opt-in:
 
 ```powershell
+$env:API_BASE_URL='https://tea-time-pos-api.onrender.com/api/v1'
 $env:TEATIME_OWNER_EMAIL='owner@teatime.id'
 $env:TEATIME_OWNER_PASSWORD='<rahasia>'
 flutter test test/live_backend_test.dart
@@ -60,7 +64,7 @@ Gunakan `ADB_SERIAL` bila emulator bukan `emulator-5580`. Jangan mengklaim verif
 ## Peta file
 
 - `lib/main.dart` — bootstrap, validasi konfigurasi, Supabase init, health check, retry, session gate.
-- `lib/config.dart` — validasi `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`; URL lokal hanya untuk debug.
+- `lib/config.dart` — validasi `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`; default release Render, default debug lokal, timeout cold start.
 - `lib/session.dart` — login Supabase, profil, logout.
 - `lib/session_store.dart` — persistensi sesi di secure storage.
 - `lib/api.dart` — REST client, envelope `data`, error, refresh token, idempotency.
@@ -102,7 +106,8 @@ Gunakan `ADB_SERIAL` bila emulator bukan `emulator-5580`. Jangan mengklaim verif
 - Kebijakan opening stock, opening cash, KTM, refund, dan go-live harus disetujui owner.
 - Perangkat Android fisik dan printer thermal belum diuji.
 - Ekspor file dan cetak langsung masih terbatas (CSV/JSON ke clipboard; nota disalin sebagai teks).
-- Remote Git frontend belum tersedia.
+- Remote Git frontend sudah tersedia di `chriswnt/tea-time-pos-mobile`.
+- Uji live E2E dengan kredensial owner/kasir/finance belum dijalankan pada sesi production Render karena kata sandi tidak tersedia.
 - Backend live memerlukan JWKS/HS256 verifier yang sudah diperbaiki; migration sudah diterapkan ke Supabase.
 
 ## Tugas berikutnya

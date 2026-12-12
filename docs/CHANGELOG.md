@@ -1,5 +1,15 @@
 # Changelog
 
+## Backend production Render, 12 Desember 2026
+
+- `AppConfig.live()` memilih backend Render HTTPS untuk build release dan tetap memakai backend lokal untuk debug.
+- Timeout request remote 90 detik (lokal 20 detik), timeout koneksi 30 detik, dan health check memakai timeout yang sama untuk cold start Render Free.
+- `run_live.ps1` mendapat opsi `-Production` untuk menjalankan debug terhadap Render tanpa USB atau ADB reverse.
+- Semua endpoint tetap melalui `AppConfig.resource()` sehingga otomatis mengikuti `API_BASE_URL`.
+- Checkout tetap menyimpan intent dan mengirim ulang `Idempotency-Key` yang sama; tidak ada retry otomatis untuk request mutasi.
+- Verifikasi: health Render `status: ok` dan `database: ok`, endpoint tanpa auth mengembalikan 401, Supabase Auth terjangkau, 52 tes lulus, 6 tes live dilewati karena kredensial tidak tersedia.
+- Release APK universal 55,1 MB dan split per ABI 17,7–21,5 MB; startup login production terverifikasi di emulator tanpa ADB reverse (`docs/ui-review/render-release-login.png`).
+
 ## Pembersihan file tidak terpakai, 11 Desember 2026
 
 - Hapus dependensi `cupertino_icons` yang tidak dipakai dari `pubspec.yaml`; `pubspec.lock` diperbarui.

@@ -2,18 +2,21 @@
 
 Pengujian berjalan pada host Windows menggunakan `flutter_test`, transport HTTP loopback, dan backend Express lokal. Runtime tidak lagi memakai data demo; fixture sintetis hanya ada di `test/support/mock_api.dart`.
 
-## Ringkasan terakhir (11 Desember 2026)
+## Ringkasan terakhir (12 Desember 2026)
 
 - `flutter analyze`: bersih.
-- `flutter test`: 49 lulus; 6 tes live dilewati bila kredensial tidak tersedia.
-- Live test tiga peran: lulus.
-- Verifikasi Chrome live dengan backend dan Supabase asli: lulus.
+- `flutter test`: 52 lulus; 6 tes live dilewati bila kredensial tidak tersedia.
+- Health backend production Render: `status: ok`, `database: ok`.
+- Endpoint production tanpa autentikasi: 401 `UNAUTHENTICATED`; Supabase Auth: terjangkau (400 untuk kredensial salah).
+- APK release dipasang di emulator tanpa ADB reverse dan mencapai layar login production.
+- Live E2E terautentikasi belum dijalankan karena kata sandi akun uji tidak tersedia.
 
-## Cakupan otomatis (49 test)
+## Cakupan otomatis (52 test)
 
 | Skenario | Bukti |
 |---|---|
 | Default live tersedia tanpa dart-define dan override menang | config_test |
+| Release memakai Render, debug tetap lokal, timeout cold start 90/20 detik | config_test |
 | URL berversi, aturan HTTP debug, token Bearer, envelope JSON | config_test, api_test |
 | Startup tanpa konfigurasi menampilkan instruksi, validasi login | startup_test, widget_test, login_test |
 | Pencabutan izin saat detail terbuka | permission_refresh_test |
@@ -33,6 +36,14 @@ Pengujian berjalan pada host Windows menggunakan `flutter_test`, transport HTTP 
 | Beranda, checkout QRIS, KTM, tambah produk, single-appbar | redesign_test |
 | Daftar 0/20/21 catatan, empty state, FAB lingkaran, pull-to-refresh, akses hanya-baca | records_list_test |
 | Router Express + PGlite: tiga peran, akses, CRUD, checkout idempotent, resep/HPP, pembelian, pengeluaran, laporan | backend_integration_test |
+
+## Verifikasi production Render
+
+- `GET https://tea-time-pos-api.onrender.com/api/v1/health` → `{"status":"ok","database":"ok"}`.
+- `GET /api/v1/me` tanpa token → 401 dengan envelope `UNAUTHENTICATED`.
+- `POST /supabase/auth/v1/token` dengan kredensial salah → 400, membuktikan proyek Supabase dapat dijangkau.
+- APK release di-install pada emulator `emulator-5580` setelah `adb reverse --remove-all`; aplikasi mencapai layar login melalui health check Render. Screenshot: `docs/ui-review/render-release-login.png`.
+- Cold start: timeout request remote 90 detik, koneksi 30 detik, health check memakai timeout yang sama. Request mutasi tidak di-retry otomatis; checkout memakai intent tersimpan dan `Idempotency-Key` yang sama (diverifikasi `recovery_test`).
 
 ## Tes live opt-in
 
@@ -77,8 +88,9 @@ Build web debug tanpa define, disajikan lokal, lalu diuji melalui Chrome DevTool
 
 ## Tidak dijalankan / belum diverifikasi
 
-- Checkout live pada database owner sengaja tidak dijalankan agar tidak meninggalkan transaksi uji. Jalur checkout diuji pada Express + PGlite terisolasi (`test/backend_integration_test.dart`).
-- Android Emulator dan perangkat fisik belum diuji pada milestone ini; tidak ada emulator terhubung saat verifikasi.
+- Live E2E terautentikasi (login owner/kasir/finance, CRUD, checkout) belum dijalankan pada production Render karena kata sandi akun uji tidak tersedia. Jalur API dan checkout tetap diuji pada Express + PGlite terisolasi (`test/backend_integration_test.dart`).
+- Checkout live pada database owner sengaja tidak dijalankan agar tidak meninggalkan transaksi uji.
+- Perangkat Android fisik dan printer thermal belum diuji pada milestone ini.
 - Printer thermal, ekspor file langsung, dan cetak PDF belum tersedia.
 - Database live masih kosong; pengujian alur berisi data menunggu master data owner.
 

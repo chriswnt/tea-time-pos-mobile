@@ -1,5 +1,9 @@
 # Progres proyek
 
+## Backend production Render, 12 Desember 2026
+
+Build release kini memakai `https://tea-time-pos-api.onrender.com/api/v1`; debug tetap memakai backend lokal. Health Render mengembalikan `status: ok` dan `database: ok`. Timeout remote 90 detik dan koneksi 30 detik menyerap cold start; request mutasi tidak di-retry otomatis, dan checkout mengirim ulang intent dengan `Idempotency-Key` yang sama. `flutter analyze` bersih dan 52 tes lulus (6 tes live dilewati karena kredensial tidak tersedia). APK release dipasang di emulator tanpa ADB reverse dan mencapai layar login production (`docs/ui-review/render-release-login.png`).
+
 ## Pembersihan file tidak terpakai, 11 Desember 2026
 
 Dependensi `cupertino_icons` dihapus karena tidak dipakai. Audit import graph dari `lib/main.dart` menunjukkan semua file Dart reachable, termasuk `http_client_io.dart` lewat conditional import. Tidak ada aset runtime yatim. Artefak build dan cache dibersihkan dengan `flutter clean` (~3.7 GB) dan `flutter pub get` dijalankan ulang. `flutter analyze` bersih dan 49 tes lulus sebelum artefak dibersihkan.

@@ -24,10 +24,7 @@ Future<Map<String, dynamic>> _login(
       path: '/auth/v1/token',
       queryParameters: {'grant_type': 'password'},
     ),
-    headers: {
-      'apikey': config.publicKey,
-      'Content-Type': 'application/json',
-    },
+    headers: {'apikey': config.publicKey, 'Content-Type': 'application/json'},
     body: jsonEncode({'email': email, 'password': password}),
   );
   expect(response.statusCode, 200, reason: response.body);
@@ -45,10 +42,14 @@ void main() {
   AppConfig? config;
   try {
     final file = jsonDecode(File('.env.staging.json').readAsStringSync());
+    final base = Uri.parse('${env['API_BASE_URL'] ?? file['API_BASE_URL']}');
     config = AppConfig(
-      Uri.parse('${file['API_BASE_URL']}'),
+      base,
       Uri.parse('${file['SUPABASE_URL']}'),
       '${file['SUPABASE_ANON_KEY']}',
+      timeout: const {'localhost', '127.0.0.1', '10.0.2.2'}.contains(base.host)
+          ? const Duration(seconds: 20)
+          : const Duration(seconds: 90),
     );
   } on Exception {
     config = null;
@@ -94,11 +95,7 @@ void main() {
           markTestSkipped('Set kredensial kasir dan finance untuk tes peran.');
           return;
         }
-        final cashierSession = await _login(
-          cfg,
-          cashierEmail,
-          cashierPassword,
-        );
+        final cashierSession = await _login(cfg, cashierEmail, cashierPassword);
         final cashier = TeaTimeApi(
           cfg,
           () => cashierSession['access_token'] as String,
@@ -112,11 +109,7 @@ void main() {
           throwsA(isA<ApiError>().having((e) => e.status, 'status', 403)),
         );
 
-        final financeSession = await _login(
-          cfg,
-          financeEmail,
-          financePassword,
-        );
+        final financeSession = await _login(cfg, financeEmail, financePassword);
         final finance = TeaTimeApi(
           cfg,
           () => financeSession['access_token'] as String,
@@ -199,25 +192,28 @@ void main() {
         expect(refresh.statusCode, 400);
       });
 
-      test('Sesi tidak valid ditolak dan kegagalan koneksi dipetakan', () async {
-        final rejected = TeaTimeApi(cfg, () => 'token-palsu');
-        await expectLater(
-          rejected.request('GET', 'me'),
-          throwsA(isA<ApiError>().having((e) => e.status, 'status', 401)),
-        );
-        final offline = TeaTimeApi(
-          AppConfig(
-            Uri.parse('http://127.0.0.1:9/api/v1'),
-            cfg.auth,
-            cfg.publicKey,
-          ),
-          () => token,
-        );
-        await expectLater(
-          offline.request('GET', 'me'),
-          throwsA(isA<ApiError>().having((e) => e.status, 'status', 0)),
-        );
-      });
+      test(
+        'Sesi tidak valid ditolak dan kegagalan koneksi dipetakan',
+        () async {
+          final rejected = TeaTimeApi(cfg, () => 'token-palsu');
+          await expectLater(
+            rejected.request('GET', 'me'),
+            throwsA(isA<ApiError>().having((e) => e.status, 'status', 401)),
+          );
+          final offline = TeaTimeApi(
+            AppConfig(
+              Uri.parse('http://127.0.0.1:9/api/v1'),
+              cfg.auth,
+              cfg.publicKey,
+            ),
+            () => token,
+          );
+          await expectLater(
+            offline.request('GET', 'me'),
+            throwsA(isA<ApiError>().having((e) => e.status, 'status', 0)),
+          );
+        },
+      );
     },
     skip: ready
         ? false

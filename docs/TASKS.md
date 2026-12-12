@@ -1,5 +1,14 @@
 # Daftar tugas
 
+## Backend production Render, 12 Desember 2026
+
+- [x] Integrasikan Render sebagai default build release; debug tetap memakai backend lokal.
+- [x] Verifikasi health check dan koneksi database Render.
+- [x] Tambahkan timeout cold start 90 detik/30 detik tanpa retry otomatis mutasi dan pertahankan idempotency checkout.
+- [x] Build APK release universal dan split per ABI.
+- [x] Pasang APK release di emulator tanpa ADB reverse dan verifikasi layar login production.
+- [ ] Uji live E2E seluruh fitur dengan kredensial owner/kasir/finance setelah kata sandi tersedia.
+
 ## Pembersihan file tidak terpakai, 11 Desember 2026
 
 - [x] Audit semua file Dart dari entrypoint `main.dart`; tidak ada file yatim.
@@ -49,9 +58,10 @@ Isi master data melalui UI owner di staging: produk, bahan, resep/HPP, akun kas,
 
 - [ ] Konfigurasi akun kas dan saldo awal (opening cash) sesuai persetujuan owner.
 - [ ] Konfigurasi opening stock atau kebijakan stok yang disetujui owner.
-- [ ] Verifikasi Android Emulator dengan `API_BASE_URL=http://10.0.2.2:3000/api/v1`.
-- [ ] Verifikasi perangkat Android fisik dengan IP LAN atau backend HTTPS.
-- [ ] Sediakan remote Git frontend lalu push milestone.
+- [x] Verifikasi Android Emulator dengan backend Render tanpa ADB reverse.
+- [ ] Verifikasi perangkat Android fisik dengan APK production.
+- [x] Remote Git frontend tersedia dan milestone production sudah di-push.
+- [ ] Jalankan uji live E2E dengan kredensial owner/kasir/finance.
 
 ## Prioritas menengah
 
@@ -64,9 +74,9 @@ Isi master data melalui UI owner di staging: produk, bahan, resep/HPP, akun kas,
 ## Blocker
 
 - Database live belum memiliki produk, bahan, akun kas, saldo awal, atau transaksi.
-- Remote Git frontend belum tersedia sehingga push belum dapat dilakukan.
+- Kata sandi akun uji belum tersedia sehingga live E2E terautentikasi belum dijalankan.
 - Kebijakan KTM, refund, opening stock, dan opening cash menunggu keputusan owner.
-- Backend live sudah dimigrasikan dan verifier JWKS/HS256 sudah diperbaiki.
+- Backend production Render aktif; verifier JWKS/HS256 sudah diperbaiki.
 
 ## Selesai pada milestone live-only (10 Desember 2026)
 
