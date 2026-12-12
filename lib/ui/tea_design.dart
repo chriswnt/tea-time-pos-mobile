@@ -152,7 +152,11 @@ ThemeData teaTheme() {
         color: Tea.brownSoft,
       ),
     ),
-    dividerTheme: const DividerThemeData(color: Tea.line, thickness: 1, space: 1),
+    dividerTheme: const DividerThemeData(
+      color: Tea.line,
+      thickness: 1,
+      space: 1,
+    ),
     cardTheme: const CardThemeData(
       color: Colors.white,
       elevation: 0,
@@ -398,11 +402,7 @@ class ProductThumb extends StatelessWidget {
       color: Tea.sand,
       borderRadius: BorderRadius.circular(10),
     ),
-    child: Icon(
-      Icons.liquor,
-      size: size * .52,
-      color: Tea.brown,
-    ),
+    child: Icon(Icons.liquor, size: size * .52, color: Tea.brown),
   );
 }
 
@@ -515,10 +515,7 @@ class TeaMenuRow extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (badge != null) ...[
-                      const SizedBox(width: 8),
-                      badge!,
-                    ],
+                    if (badge != null) ...[const SizedBox(width: 8), badge!],
                   ],
                 ),
                 if (subtitle != null)
@@ -537,16 +534,87 @@ class TeaMenuRow extends StatelessWidget {
   );
 }
 
+class TeaListFab extends StatelessWidget {
+  const TeaListFab(this.label, this.onPressed, {super.key, this.tooltip});
+  final String label;
+  final VoidCallback onPressed;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) => FloatingActionButton(
+    heroTag: null,
+    backgroundColor: const Color(0xffe5a93b),
+    foregroundColor: Tea.brownDeep,
+    tooltip: tooltip ?? label,
+    shape: const CircleBorder(),
+    onPressed: onPressed,
+    child: const Icon(Icons.add, size: 24),
+  );
+}
+
+class TeaSearchFilterBar extends StatelessWidget {
+  const TeaSearchFilterBar({
+    super.key,
+    this.controller,
+    this.hint,
+    this.onChanged,
+    this.onFilter,
+    this.filterCount = 0,
+    this.filterLabel = 'Filter',
+  });
+  final TextEditingController? controller;
+  final String? hint;
+  final ValueChanged<String>? onChanged;
+  final VoidCallback? onFilter;
+  final int filterCount;
+  final String filterLabel;
+  @override
+  Widget build(BuildContext context) {
+    final search = hint == null || hint!.isEmpty
+        ? null
+        : TeaSearchField(
+            controller: controller,
+            hint: hint!,
+            onChanged: onChanged,
+          );
+    final filter = onFilter == null
+        ? null
+        : OutlinedButton.icon(
+            onPressed: onFilter,
+            icon: const Icon(Icons.filter_list, size: 17),
+            label: Text(
+              filterCount == 0 ? filterLabel : '$filterLabel ($filterCount)',
+            ),
+          );
+    if (search == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: filter ?? const SizedBox.shrink(),
+      );
+    }
+    if (filter == null) return search;
+    return Row(
+      children: [
+        Expanded(child: search),
+        const SizedBox(width: 8),
+        filter,
+      ],
+    );
+  }
+}
+
 class TeaEmpty extends StatelessWidget {
   const TeaEmpty({
     super.key,
     this.icon = Icons.inbox_outlined,
     required this.message,
     this.action,
+    this.title,
   });
   final IconData icon;
   final String message;
   final Widget? action;
+  final String? title;
   @override
   Widget build(BuildContext context) => Center(
     child: SingleChildScrollView(
@@ -555,15 +623,27 @@ class TeaEmpty extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 64,
-            height: 64,
+            width: title == null ? 64 : 72,
+            height: title == null ? 64 : 72,
             decoration: const BoxDecoration(
               color: Tea.sand,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: Tea.brown, size: 28),
+            child: Icon(icon, color: Tea.brown, size: title == null ? 28 : 34),
           ),
           const SizedBox(height: 14),
+          if (title != null) ...[
+            Text(
+              title!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: Tea.ink,
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
           Text(
             message,
             textAlign: TextAlign.center,
@@ -572,6 +652,41 @@ class TeaEmpty extends StatelessWidget {
           if (action != null) ...[const SizedBox(height: 12), action!],
         ],
       ),
+    ),
+  );
+}
+
+class TeaRefreshEmpty extends StatelessWidget {
+  const TeaRefreshEmpty({
+    super.key,
+    required this.onRefresh,
+    this.icon = Icons.inbox_outlined,
+    required this.message,
+    this.action,
+    this.title,
+  });
+  final Future<void> Function() onRefresh;
+  final IconData icon;
+  final String message;
+  final Widget? action;
+  final String? title;
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+    color: Tea.brown,
+    onRefresh: onRefresh,
+    child: CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: TeaEmpty(
+            icon: icon,
+            title: title,
+            message: message,
+            action: action,
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -598,19 +713,12 @@ class TeaErrorView extends StatelessWidget {
     message: message,
     action: onRetry == null
         ? null
-        : OutlinedButton(
-            onPressed: onRetry,
-            child: const Text('Coba lagi'),
-          ),
+        : OutlinedButton(onPressed: onRetry, child: const Text('Coba lagi')),
   );
 }
 
 class TeaPeriodButton extends StatelessWidget {
-  const TeaPeriodButton({
-    super.key,
-    required this.label,
-    required this.onTap,
-  });
+  const TeaPeriodButton({super.key, required this.label, required this.onTap});
   final String label;
   final VoidCallback onTap;
   @override
@@ -742,16 +850,18 @@ class TeaPanel extends StatelessWidget {
   );
 }
 
+/// A destination that supplies its own route header.
+abstract interface class TeaRoutePage {}
+
 Future<T?> openTeaBuilder<T>(
   BuildContext context,
   String title,
   WidgetBuilder builder,
 ) {
   final child = builder(context);
-  if (child is Scaffold) {
-    return Navigator.of(
-      context,
-    ).push<T>(MaterialPageRoute(builder: (_) => child));
+  if (child is Scaffold || child is TeaRoutePage || child is TeaScaffold) {
+    return Navigator.of(context)
+        .push<T>(MaterialPageRoute(builder: (_) => child));
   }
   return Navigator.of(context).push<T>(
     MaterialPageRoute(
@@ -763,15 +873,12 @@ Future<T?> openTeaBuilder<T>(
   );
 }
 
-Future<T?> openTeaPage<T>(
-  BuildContext context,
-  String title,
-  Widget body,
-) => Navigator.of(context).push<T>(
-  MaterialPageRoute(
-    builder: (_) => Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: SafeArea(top: false, child: body),
-    ),
-  ),
-);
+Future<T?> openTeaPage<T>(BuildContext context, String title, Widget body) =>
+    Navigator.of(context).push<T>(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(title)),
+          body: SafeArea(top: false, child: body),
+        ),
+      ),
+    );

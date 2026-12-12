@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'api.dart';
 import 'data_view.dart';
 import 'ui/period_picker.dart';
@@ -15,7 +16,6 @@ class FinancialReport extends StatefulWidget {
 
 class _FinancialReportState extends State<FinancialReport> {
   late DateTimeRange period;
-  int version = 0;
   @override
   void initState() {
     super.initState();
@@ -38,10 +38,7 @@ class _FinancialReportState extends State<FinancialReport> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Row(
             children: [
-              TeaPeriodButton(
-                label: labelPeriode(period),
-                onTap: choosePeriod,
-              ),
+              TeaPeriodButton(label: labelPeriode(period), onTap: choosePeriod),
               const Spacer(),
               Text(
                 '$from — $to',
@@ -53,7 +50,7 @@ class _FinancialReportState extends State<FinancialReport> {
         Expanded(
           child: DataView(
             api: widget.api,
-            key: ValueKey((from, to, version)),
+            key: ValueKey((from, to)),
             load: () => widget.api.request(
               'GET',
               widget.path,
@@ -62,14 +59,13 @@ class _FinancialReportState extends State<FinancialReport> {
             builder: (data, reload) {
               final summary = data is Json ? data['summary'] ?? data : null;
               if (summary is! Json) {
-                return const TeaEmpty(
-                  message: 'Ringkasan belum tersedia.',
-                );
+                return const TeaEmpty(message: 'Ringkasan belum tersedia.');
               }
               return RefreshIndicator(
                 color: Tea.brown,
                 onRefresh: () async => reload(),
                 child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   children: [
                     TeaCard(
@@ -114,12 +110,6 @@ class _FinancialReportState extends State<FinancialReport> {
                         ],
                       ),
                     ],
-                    const SizedBox(height: 14),
-                    OutlinedButton.icon(
-                      onPressed: reload,
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Muat ulang'),
-                    ),
                   ],
                 ),
               );

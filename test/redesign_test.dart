@@ -3,7 +3,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:teatime_apk_ui/checkout.dart';
+
 import 'support/mock_api.dart';
+
 import 'package:teatime_apk_ui/pos.dart';
 import 'package:teatime_apk_ui/products.dart';
 import 'package:teatime_apk_ui/staff.dart';
@@ -30,36 +32,37 @@ void main() {
     expect(find.text('Cari produk...'), findsOneWidget);
   });
 
-  testWidgets('Pembayaran QRIS mengonfirmasi lalu menampilkan transaksi sukses', (
-    t,
-  ) async {
-    FlutterSecureStorage.setMockInitialValues({});
-    final api = MockApi();
-    final cart = Cart()
-      ..change(const Product('p1', 'Teh uji', 15000, null, ''), 2);
-    const profile = {
-      'id': 'user',
-      'checkout': {
-        'payment_methods': ['CASH', 'QRIS'],
-        'ktm_discount_per_unit': 1000,
-      },
-    };
-    await t.pumpWidget(MaterialApp(home: Checkout(api, cart, profile)));
-    await t.pumpAndSettle();
-    expect(find.text('Pilih Metode Pembayaran'), findsOneWidget);
-    await t.tap(find.text('Pilih Metode Pembayaran'));
-    await t.pumpAndSettle();
-    expect(find.text('Metode Pembayaran'), findsOneWidget);
-    await t.tap(find.text('QRIS'));
-    await t.pump();
-    await t.tap(find.text('Pembayaran sudah diterima'));
-    await t.pump();
-    await t.tap(find.text('Bayar Rp30.000'));
-    await t.pumpAndSettle();
-    expect(find.text('Transaksi Berhasil'), findsOneWidget);
-    expect(find.text('TRX-00244'), findsOneWidget);
-    expect(cart.count, 0);
-  });
+  testWidgets(
+    'Pembayaran QRIS mengonfirmasi lalu menampilkan transaksi sukses',
+    (t) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final api = MockApi();
+      final cart = Cart()
+        ..change(const Product('p1', 'Teh uji', 15000, null, ''), 2);
+      const profile = {
+        'id': 'user',
+        'checkout': {
+          'payment_methods': ['CASH', 'QRIS'],
+          'ktm_discount_per_unit': 1000,
+        },
+      };
+      await t.pumpWidget(MaterialApp(home: Checkout(api, cart, profile)));
+      await t.pumpAndSettle();
+      expect(find.text('Pilih Metode Pembayaran'), findsOneWidget);
+      await t.tap(find.text('Pilih Metode Pembayaran'));
+      await t.pumpAndSettle();
+      expect(find.text('Metode Pembayaran'), findsOneWidget);
+      await t.tap(find.text('QRIS'));
+      await t.pump();
+      await t.tap(find.text('Pembayaran sudah diterima'));
+      await t.pump();
+      await t.tap(find.text('Bayar Rp30.000'));
+      await t.pumpAndSettle();
+      expect(find.text('Transaksi Berhasil'), findsOneWidget);
+      expect(find.text('TRX-00244'), findsOneWidget);
+      expect(cart.count, 0);
+    },
+  );
 
   testWidgets('Keranjang menerapkan diskon KTM per botol', (t) async {
     final cart = Cart()
@@ -96,7 +99,9 @@ void main() {
       ],
     });
     await t.pumpWidget(
-      MaterialApp(home: ProductsPage(api: MockApi(), staff: staff)),
+      MaterialApp(
+        home: ProductsPage(api: MockApi(), staff: staff),
+      ),
     );
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Tambah produk'));
@@ -119,6 +124,7 @@ void main() {
     await t.tap(find.text('Pengaturan Usaha'));
     await t.pumpAndSettle();
     expect(find.text('Pengaturan Usaha'), findsOneWidget);
-    expect(find.text('Muat ulang pengaturan'), findsOneWidget);
+    expect(find.text('Muat ulang pengaturan'), findsNothing);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
   });
 }

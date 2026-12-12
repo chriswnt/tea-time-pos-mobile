@@ -7,7 +7,7 @@ Panduan kerja untuk AI agent atau developer yang melanjutkan repository ini.
 - Frontend redesign lima board final di `docs/design-references/` tetap dipertahankan.
 - Runtime **live-only**: seluruh data bisnis berasal dari REST API Express dan Supabase Auth. Tidak ada Development/Mock Mode, data demo, owner demo, atau fallback lokal di `lib/`.
 - Startup: Splash → validasi konfigurasi → inisialisasi Supabase → health check backend → session check → Login/Dashboard.
-- `flutter analyze` bersih dan `flutter test` lulus 39 pengujian; 6 tes live dilewati bila kredensial tidak diberikan. `flutter run` langsung memakai default live.
+- `flutter analyze` bersih dan `flutter test` lulus 49 pengujian; 6 tes live dilewati bila kredensial tidak diberikan. `flutter run` langsung memakai default live.
 - Verifikasi live Chrome: login tiga peran, dashboard real user, empty state, navigasi lima tab, profil, logout, CRUD produk, laporan, dan pemetaan error.
 - Database bisnis live masih kosong (produk, bahan, kas, saldo awal, transaksi). Empty state adalah perilaku yang benar.
 - Repository frontend belum memiliki remote Git. Push tidak dapat dilakukan sampai remote disediakan pemilik repo.

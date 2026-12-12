@@ -62,6 +62,14 @@ void main() {
       final owner = client('owner'),
           cashier = client('cashier'),
           finance = client('finance');
+      final purchases = await owner.request(
+        'GET',
+        'purchases',
+        query: {'limit': '2'},
+      );
+      final (firstPage, hasMore) = await owner.readPage('purchases', 1, 1, {});
+      expect(firstPage, (purchases as List).take(1).toList());
+      expect(hasMore, purchases.length > 1);
       final profiles = await Future.wait([
         for (final api in [owner, cashier, finance]) api.request('GET', 'me'),
       ]);
@@ -149,7 +157,7 @@ void main() {
         'settings',
         body: {
           'brand_name': 'Tea Time Uji',
-          'inventory_mode':'ENABLED',
+          'inventory_mode': 'ENABLED',
           'expected_revision': settings['revision'],
         },
       );
@@ -206,9 +214,20 @@ void main() {
         ))['status'],
         'REVERSED',
       );
-      await owner.request('POST',"products/${product['id']}/recipes",body:{
-        'yield_qty':1,'items':[{'ingredient_id':ingredient['id'],'qty':1,'unit':ingredient['base_unit']}],
-      });
+      await owner.request(
+        'POST',
+        "products/${product['id']}/recipes",
+        body: {
+          'yield_qty': 1,
+          'items': [
+            {
+              'ingredient_id': ingredient['id'],
+              'qty': 1,
+              'unit': ingredient['base_unit'],
+            },
+          ],
+        },
+      );
       final recipes = await owner.request(
         'GET',
         "products/${product['id']}/recipes",

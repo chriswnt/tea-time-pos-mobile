@@ -1,5 +1,37 @@
 # Progres proyek
 
+## Pembersihan file tidak terpakai, 11 Desember 2026
+
+Dependensi `cupertino_icons` dihapus karena tidak dipakai. Audit import graph dari `lib/main.dart` menunjukkan semua file Dart reachable, termasuk `http_client_io.dart` lewat conditional import. Tidak ada aset runtime yatim. Artefak build dan cache dibersihkan dengan `flutter clean` (~3.7 GB) dan `flutter pub get` dijalankan ulang. `flutter analyze` bersih dan 49 tes lulus sebelum artefak dibersihkan.
+
+## Ikon Android, 11 Desember 2026
+
+Ikon launcher Android memakai aset logo Tea Time dari IconKitchen. Semua kepadatan mipmap diganti dan adaptive icon API 26+ ditambahkan (background, foreground, monochrome). APK debug berhasil dibangun dan dipasang di emulator; logo Tea Time tampil di app drawer menggantikan ikon template Flutter.
+
+## Halaman daftar data, 11 Desember 2026
+
+Seluruh halaman daftar diseragamkan: pull-to-refresh (`RefreshIndicator` + `AlwaysScrollableScrollPhysics`) menggantikan semua tombol/ikon **Muat ulang**, empty state hanya menampilkan satu CTA di tengah dan menyembunyikan FAB, FAB memakai bentuk lingkaran dengan ikon `+` hanya saat data tersedia, serta Search dan Filter berada dalam satu baris. Pratinjau widget `list-standard-filled.png` dan `list-standard-empty.png` tersimpan di `docs/ui-review/`. `flutter analyze` bersih dan `flutter test` lulus 49 pengujian (6 tes live dilewati).
+
+## Form menu Lainnya, 11 Desember 2026
+
+Form operasional, pengaturan usaha dan ekspor di menu Lainnya memakai kartu input dengan label tetap dan tombol utama di bawah. Uji navigasi mencakup Tambah Anggota, Setoran Modal, Draf Pembelian dan Draf Produksi.
+
+## Splash screen, 11 Desember 2026
+
+Splash diverifikasi pada emulator Android dengan backend live. Uji potret dan lanskap mengukur posisi horizontal kelima elemen. Analisis bersih, 41 tes lulus dan 6 tes live dilewati.
+
+## Metode pembayaran, 11 Desember 2026
+
+Halaman Metode Pembayaran menampilkan kartu metode yang diaktifkan backend, input rupiah bertitik, lima chip nominal, banner kembalian, dan ringkasan pembayaran.
+
+## Backend lokal melalui USB, 11 Desember 2026
+
+HP fisik ALI-NX1 berhasil membaca health check API dan database melalui USB. APK debug terpasang dan mencapai layar login.
+
+## Dock navigasi, 11 Desember 2026
+
+Dock navigasi owner diterapkan. Pemeriksaan statis bersih dan 39 pengujian lulus. Enam pengujian live dilewati karena kredensial tidak tersedia di environment pengujian.
+
 ## Startup tanpa flag, 10 Desember 2026
 
 **Selesai.** `flutter run` berjalan tanpa parameter konfigurasi.

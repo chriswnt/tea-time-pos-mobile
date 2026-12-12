@@ -16,7 +16,6 @@ class SalesReportPage extends StatefulWidget {
 class _SalesReportPageState extends State<SalesReportPage> {
   late DateTimeRange period = widget.initialPeriod ?? periodeBulanIni();
   String tab = 'Penjualan';
-  int version = 0;
   String get from => tanggalApi(period.start);
   String get to => tanggalApi(period.end);
 
@@ -29,13 +28,6 @@ class _SalesReportPageState extends State<SalesReportPage> {
   Widget build(BuildContext context) {
     return TeaScaffold(
       title: 'Laporan Penjualan',
-      actions: [
-        IconButton(
-          tooltip: 'Muat ulang',
-          onPressed: () => setState(() => version++),
-          icon: const Icon(Icons.refresh, size: 20),
-        ),
-      ],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -81,7 +73,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
           Expanded(
             child: DataView(
               api: widget.api,
-              key: ValueKey((from, to, version)),
+              key: ValueKey((from, to)),
               load: () => widget.api.request(
                 'GET',
                 'reports/sales',
@@ -107,6 +99,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
                   color: Tea.brown,
                   onRefresh: () async => refresh(),
                   child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     children: [
                       if (tab == 'Penjualan') ...[
@@ -156,8 +149,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
                               for (final row in payments)
                                 TeaMenuRow(
                                   icon: Icons.account_balance_wallet_outlined,
-                                  title:
-                                      '${row['payment_method'] ?? 'Metode'}',
+                                  title: '${row['payment_method'] ?? 'Metode'}',
                                   trailing: Text(
                                     rupiah(row['amount'] ?? row['net_sales']),
                                     style: const TextStyle(
@@ -184,7 +176,8 @@ class _SalesReportPageState extends State<SalesReportPage> {
                         if (products.isEmpty)
                           const TeaEmpty(
                             icon: Icons.local_drink_outlined,
-                            message: 'Belum ada produk terjual pada periode ini.',
+                            message:
+                                'Belum ada produk terjual pada periode ini.',
                           )
                         else
                           TeaMenuGroup(
@@ -211,8 +204,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
                       if (tab == 'Pelanggan')
                         const TeaEmpty(
                           icon: Icons.people_outline,
-                          message:
-                              'Data pelanggan belum disediakan oleh kontrak API saat ini.',
+                          message: 'Data pelanggan belum disediakan oleh kontrak API saat ini.',
                         ),
                     ],
                   ),
@@ -403,7 +395,9 @@ class _BarPainter extends CustomPainter {
     final bar = Paint()..color = Tea.yellow;
     final top = Paint()..color = Tea.brown;
     for (var i = 0; i < values.length; i++) {
-      final ratio = maxValue <= 0 ? 0.0 : (values[i] / maxValue).clamp(0.0, 1.0);
+      final ratio = maxValue <= 0
+          ? 0.0
+          : (values[i] / maxValue).clamp(0.0, 1.0);
       final height = ratio * (size.height - 4);
       final left = slot * i + (slot - width) / 2;
       final rect = RRect.fromRectAndRadius(

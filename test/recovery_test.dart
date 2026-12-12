@@ -32,6 +32,57 @@ class ReplayApi extends BusinessApi {
 }
 
 void main() {
+  testWidgets(
+    'Nominal tunai bertitik menghasilkan kembalian dan payload integer',
+    (t) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final api = ReplayApi();
+      final cart = Cart()
+        ..change(const Product('p', 'Teh', 16500, null, ''), 1);
+      await t.pumpWidget(
+        MaterialApp(
+          home: Checkout(api, cart, {
+            'id': 'user',
+            'checkout': {
+              'payment_methods': ['CASH', 'QRIS', 'TRANSFER'],
+            },
+          }),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Pilih Metode Pembayaran'));
+      await t.pumpAndSettle();
+      final field = find.byType(TextField);
+      String input() => t.widget<TextField>(field).controller!.text;
+      final pay = find.widgetWithText(FilledButton, 'Bayar Rp16.500');
+      for (final (label, expected) in [
+        ('Uang Pas', '16.500'),
+        ('Rp15.000', '15.000'),
+        ('Rp20.000', '20.000'),
+        ('Rp50.000', '50.000'),
+        ('Rp100.000', '100.000'),
+      ]) {
+        final chip = find.widgetWithText(ActionChip, label);
+        await t.ensureVisible(chip);
+        await t.tap(chip);
+        await t.pump();
+        expect(input(), expected);
+        expect(
+          t.widget<FilledButton>(pay).onPressed != null,
+          label != 'Rp15.000',
+        );
+      }
+      await t.enterText(field, '20000');
+      await t.pump();
+      expect(input(), '20.000');
+      await t.ensureVisible(find.text('Kembalian'));
+      expect(find.text('Rp3.500'), findsOneWidget);
+      await t.tap(pay);
+      await t.pumpAndSettle();
+      expect(api.bodies.single!['amount_received'], 20000);
+    },
+  );
+
   testWidgets('Restart dan timeout mengirim ulang intent yang tersimpan', (
     t,
   ) async {

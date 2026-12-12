@@ -29,95 +29,94 @@ class ProductDetail extends StatelessWidget {
           return const TeaEmpty(message: 'Produk tidak tersedia.');
         }
         final active = p['is_active'] != false;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          children: [
-            TeaCard(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                children: [
-                  const ProductThumb(size: 68),
-                  const SizedBox(height: 12),
-                  Text(
-                    '${p['name']}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
+        return RefreshIndicator(
+          color: Tea.brown,
+          onRefresh: () async => reload(),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              TeaCard(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
+                    const ProductThumb(size: 68),
+                    const SizedBox(height: 12),
+                    Text(
+                      '${p['name']}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    rupiah(p['selling_price']),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Tea.brown,
+                    const SizedBox(height: 4),
+                    Text(
+                      rupiah(p['selling_price']),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Tea.brown,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  TeaPill(
-                    active ? 'Aktif' : 'Nonaktif',
-                    tone: active ? TeaTone.success : TeaTone.neutral,
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    TeaPill(
+                      active ? 'Aktif' : 'Nonaktif',
+                      tone: active ? TeaTone.success : TeaTone.neutral,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SectionHeader('Informasi Produk'),
-            TeaCard(
-              child: Column(
-                children: [
-                  if (p['sku'] != null)
-                    ValueLine('SKU', '${p['sku']}'),
-                  if (p['size_ml'] != null)
-                    ValueLine('Volume', '${p['size_ml']} ml'),
-                  if (p['category'] != null)
-                    ValueLine('Kategori', '${p['category']}'),
-                  ValueLine(
-                    'Stok tersedia',
-                    '${p['available_stock'] ?? 'Belum dikonfigurasi'}',
-                  ),
-                  if (recipes)
+              const SectionHeader('Informasi Produk'),
+              TeaCard(
+                child: Column(
+                  children: [
+                    if (p['sku'] != null) ValueLine('SKU', '${p['sku']}'),
+                    if (p['size_ml'] != null)
+                      ValueLine('Volume', '${p['size_ml']} ml'),
+                    if (p['category'] != null)
+                      ValueLine('Kategori', '${p['category']}'),
                     ValueLine(
-                      'HPP aktif',
-                      p['active_hpp'] == null
-                          ? 'Belum disetujui'
-                          : rupiah(p['active_hpp']),
+                      'Stok tersedia',
+                      '${p['available_stock'] ?? 'Belum dikonfigurasi'}',
                     ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (recipes)
-              OutlinedButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => Recipes(api, p, write: editRecipe),
-                  ),
+                    if (recipes)
+                      ValueLine(
+                        'HPP aktif',
+                        p['active_hpp'] == null
+                            ? 'Belum disetujui'
+                            : rupiah(p['active_hpp']),
+                      ),
+                  ],
                 ),
-                icon: const Icon(Icons.menu_book_outlined, size: 18),
-                label: const Text('Resep dan Riwayat HPP'),
               ),
-            if (edit) ...[
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        RecordEditor(api, 'products', productFields, p),
+              const SizedBox(height: 16),
+              if (recipes)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => Recipes(api, p, write: editRecipe),
+                    ),
                   ),
+                  icon: const Icon(Icons.menu_book_outlined, size: 18),
+                  label: const Text('Resep dan Riwayat HPP'),
                 ),
-                child: const Text('Ubah Produk'),
-              ),
+              if (edit) ...[
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          RecordEditor(api, 'products', productFields, p),
+                    ),
+                  ),
+                  child: const Text('Ubah Produk'),
+                ),
+              ],
             ],
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: reload,
-              child: const Text('Muat ulang'),
-            ),
-          ],
+          ),
         );
       },
     ),

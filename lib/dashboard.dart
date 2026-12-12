@@ -50,10 +50,7 @@ class _DashboardState extends State<Dashboard> {
       final data = await widget.api.request(
         'GET',
         'dashboard',
-        query: {
-          'from': tanggalApi(period.start),
-          'to': tanggalApi(period.end),
-        },
+        query: {'from': tanggalApi(period.start), 'to': tanggalApi(period.end)},
       );
       if (data is Json) return data;
     } on Exception {
@@ -87,10 +84,8 @@ class _DashboardState extends State<Dashboard> {
             tooltip: 'Analitik penjualan',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => SalesReportPage(
-                  widget.api,
-                  initialPeriod: period,
-                ),
+                builder: (_) =>
+                    SalesReportPage(widget.api, initialPeriod: period),
               ),
             ),
             icon: const Icon(Icons.insights_outlined, size: 21),
@@ -102,7 +97,11 @@ class _DashboardState extends State<Dashboard> {
         top: false,
         child: DataView(
           api: widget.api,
-          key: ValueKey((tanggalApi(period.start), tanggalApi(period.end), version)),
+          key: ValueKey((
+            tanggalApi(period.start),
+            tanggalApi(period.end),
+            version,
+          )),
           load: load,
           builder: (data, refresh) {
             final root = data is Json ? data : <String, dynamic>{};
@@ -113,6 +112,7 @@ class _DashboardState extends State<Dashboard> {
               color: Tea.brown,
               onRefresh: () async => refresh(),
               child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
                 children: [
                   Row(
@@ -206,7 +206,8 @@ class _DashboardState extends State<Dashboard> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final (index, link) in widget.quickLinks.indexed) ...[
+                        for (final (index, link)
+                            in widget.quickLinks.indexed) ...[
                           if (index > 0) const SizedBox(width: 8),
                           Expanded(
                             child: QuickAction(
@@ -398,7 +399,6 @@ class NotificationsPage extends StatefulWidget {
 
 class _NotificationsPageState extends State<NotificationsPage> {
   String filter = 'Semua';
-  int version = 0;
 
   Future<List<_Notice>> load() async {
     final notices = <_Notice>[];
@@ -506,9 +506,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
         widget.staff.role == 'owner' &&
         widget.staff.data['inventory_adjustment_mode'] == 'physical_count' &&
         widget.staff.can('inventory.adjust')) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => StockCount(widget.api, stock)),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => StockCount(widget.api, stock)));
     }
   }
 
@@ -517,13 +517,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final filters = const ['Semua', 'Transaksi', 'Stok', 'Sistem'];
     return TeaScaffold(
       title: 'Notifikasi',
-      actions: [
-        IconButton(
-          tooltip: 'Muat ulang',
-          onPressed: () => setState(() => version++),
-          icon: const Icon(Icons.refresh, size: 20),
-        ),
-      ],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -549,7 +542,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
           Expanded(
             child: DataView(
               api: widget.api,
-              key: ValueKey(version),
               load: load,
               builder: (data, refresh) {
                 final rows = (data is List ? data : const [])
@@ -557,20 +549,20 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     .where((n) => filter == 'Semua' || n.kind == filter)
                     .toList();
                 if (rows.isEmpty) {
-                  return TeaEmpty(
+                  return TeaRefreshEmpty(
+                    onRefresh: () async => refresh(),
                     icon: Icons.notifications_none,
-                    message: 'Tidak ada notifikasi $filter.',
-                    action: OutlinedButton(
-                      onPressed: refresh,
-                      child: const Text('Muat ulang'),
-                    ),
+                    title: 'Tidak ada notifikasi',
+                    message:
+                        'Pembaruan untuk kategori $filter akan tampil di sini.',
                   );
                 }
                 return RefreshIndicator(
                   color: Tea.brown,
                   onRefresh: () async => refresh(),
                   child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
                     itemCount: rows.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {

@@ -45,7 +45,8 @@ class _CheckoutState extends State<Checkout> {
   Json get policy =>
       widget.profile['checkout'] is Json ? widget.profile['checkout'] : {};
   int get rate =>
-      policy['ktm_enabled'] != false && policy['ktm_discount_per_unit'] is int &&
+      policy['ktm_enabled'] != false &&
+          policy['ktm_discount_per_unit'] is int &&
           policy['ktm_discount_per_unit'] >= 0
       ? policy['ktm_discount_per_unit']
       : 0;
@@ -132,8 +133,7 @@ class _CheckoutState extends State<Checkout> {
         intent = null;
         error = 'Periksa kembali harga, jumlah dan stok di katalog.';
       } else {
-        error =
-            'Status belum terkonfirmasi. Periksa jaringan dan ulangi transaksi yang sama.';
+        error = 'Status belum terkonfirmasi. Periksa jaringan dan ulangi transaksi yang sama.';
       }
     } on Exception {
       error = 'Penyimpanan transaksi tidak tersedia. Coba lagi.';
@@ -282,11 +282,7 @@ class _CheckoutState extends State<Checkout> {
                               color: Tea.green,
                             ),
                           const Divider(),
-                          ValueLine(
-                            'Total bayar',
-                            rupiah(total),
-                            strong: true,
-                          ),
+                          ValueLine('Total bayar', rupiah(total), strong: true),
                         ],
                       ),
                     ),
@@ -295,10 +291,7 @@ class _CheckoutState extends State<Checkout> {
                         padding: const EdgeInsets.only(top: 10),
                         child: Text(
                           error!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Tea.red,
-                          ),
+                          style: const TextStyle(fontSize: 12, color: Tea.red),
                         ),
                       ),
                     if (available.isEmpty)
@@ -319,9 +312,7 @@ class _CheckoutState extends State<Checkout> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: FilledButton(
-                    onPressed: busy || available.isEmpty
-                        ? null
-                        : choosePayment,
+                    onPressed: busy || available.isEmpty ? null : choosePayment,
                     child: Text(
                       busy
                           ? 'Memproses…'
@@ -356,9 +347,7 @@ class _PendingView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
       children: [
-        const Center(
-          child: TeaIcon(Icons.hourglass_top_rounded, size: 58),
-        ),
+        const Center(child: TeaIcon(Icons.hourglass_top_rounded, size: 58)),
         const SizedBox(height: 14),
         const Text(
           'Transaksi menunggu konfirmasi',
@@ -412,11 +401,7 @@ class _SuccessView extends StatelessWidget {
               color: Color(0xffe4f1e7),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.check_rounded,
-              color: Tea.green,
-              size: 40,
-            ),
+            child: const Icon(Icons.check_rounded, color: Tea.green, size: 40),
           ),
         ),
         const SizedBox(height: 16),
@@ -487,13 +472,44 @@ class _PaymentPage extends StatefulWidget {
   State<_PaymentPage> createState() => _PaymentPageState();
 }
 
+class _RupiahInputFormatter extends TextInputFormatter {
+  const _RupiahInputFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = FilteringTextInputFormatter.digitsOnly.formatEditUpdate(
+      oldValue,
+      newValue,
+    );
+    final formatted = groupRupiahDigits(digits.text);
+    // Keep the selection anchored to the same digits when separators move.
+    int offset(int index) {
+      if (index <= 0) return 0;
+      final remaining = digits.text.length - index;
+      return formatted.length - remaining - remaining ~/ 3;
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection(
+        baseOffset: offset(digits.selection.baseOffset),
+        extentOffset: offset(digits.selection.extentOffset),
+      ),
+    );
+  }
+}
+
 class _PaymentPageState extends State<_PaymentPage> {
   late String method;
   final received = TextEditingController();
   bool confirmed = false;
-  int? get amount => int.tryParse(received.text.trim());
-  bool get valid =>
-      method == 'CASH' ? (amount != null && amount! >= widget.total) : confirmed;
+  int? get amount => int.tryParse(received.text.replaceAll('.', ''));
+  bool get valid => method == 'CASH'
+      ? (amount != null && amount! >= widget.total)
+      : confirmed;
 
   @override
   void initState() {
@@ -507,11 +523,80 @@ class _PaymentPageState extends State<_PaymentPage> {
     super.dispose();
   }
 
-  String label(String method) => switch (method) {
-    'CASH' => 'Tunai',
-    'TRANSFER' => 'Transfer Bank',
-    _ => method,
-  };
+  void fillAmount(int value) {
+    final text = groupRupiahDigits(value.toString());
+    setState(
+      () => received.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      ),
+    );
+  }
+
+  Widget methodCard(String code) {
+    final (label, description, icon) = switch (code) {
+      'CASH' => (
+        'Tunai',
+        'Terima pembayaran dengan uang tunai.',
+        Icons.payments_outlined,
+      ),
+      'QRIS' => ('QRIS', 'Pelanggan memindai kode QRIS.', Icons.qr_code_2),
+      _ => (
+        'Transfer Bank',
+        'Terima transfer ke rekening toko.',
+        Icons.account_balance_outlined,
+      ),
+    };
+    final selected = method == code;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: TeaCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          color: selected ? const Color(0xfffffaf2) : Colors.white,
+          borderColor: selected ? Tea.brown : Tea.line,
+          onTap: () {
+            if (selected) return;
+            setState(() {
+              method = code;
+              confirmed = false;
+            });
+          },
+          child: Row(
+            children: [
+              Icon(icon, color: Tea.brown),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      description,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Tea.brownSoft,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (selected)
+                const Icon(Icons.check_circle, color: Tea.brown, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => TeaScaffold(
@@ -519,86 +604,62 @@ class _PaymentPageState extends State<_PaymentPage> {
     body: ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
-        TeaCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            children: [
-              for (final m in widget.methods)
-                InkWell(
-                  onTap: () => setState(() => method = m),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 13,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: method == m ? Tea.brown : Tea.muted,
-                              width: 1.6,
-                            ),
-                          ),
-                          child: method == m
-                              ? const Center(
-                                  child: SizedBox(
-                                    width: 10,
-                                    height: 10,
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color: Tea.brown,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              : null,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            label(m),
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
+        for (final code in ['CASH', 'QRIS', 'TRANSFER'])
+          if (widget.methods.contains(code)) methodCard(code),
+        const SizedBox(height: 6),
         if (method == 'CASH') ...[
           TextField(
             controller: received,
             keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: const [_RupiahInputFormatter()],
             decoration: const InputDecoration(
               labelText: 'Uang diterima (Rp)',
               hintText: '0',
             ),
             onChanged: (_) => setState(() {}),
           ),
-          if (amount != null && amount! >= widget.total)
-            Padding(
-              padding: const EdgeInsets.only(top: 8, left: 4),
-              child: Text(
-                'Kembalian: ${rupiah(amount! - widget.total)}',
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: Tea.green,
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final (label, value) in [
+                ('Uang Pas', widget.total),
+                for (final value in [15000, 20000, 50000, 100000])
+                  (rupiah(value), value),
+              ])
+                ActionChip(
+                  label: Text(label),
+                  onPressed: () => fillAmount(value),
                 ),
+            ],
+          ),
+          if (valid) ...[
+            const SizedBox(height: 10),
+            TeaCard(
+              color: const Color(0xffe6f3e9),
+              borderColor: const Color(0xffc5e3cc),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.change_circle_outlined,
+                    size: 20,
+                    color: Tea.green,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ValueLine(
+                      'Kembalian',
+                      rupiah(amount! - widget.total),
+                      strong: true,
+                      color: Tea.green,
+                    ),
+                  ),
+                ],
               ),
             ),
+          ],
         ] else
           TeaCard(
             child: CheckboxListTile(
@@ -607,20 +668,29 @@ class _PaymentPageState extends State<_PaymentPage> {
               onChanged: (v) => setState(() => confirmed = v == true),
               title: const Text(
                 'Pembayaran sudah diterima',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               controlAffinity: ListTileControlAffinity.leading,
             ),
           ),
         const SizedBox(height: 12),
         TeaCard(
-          child: ValueLine(
-            'Total bayar',
-            rupiah(widget.total),
-            strong: true,
+          child: Column(
+            children: [
+              ValueLine('Total tagihan', rupiah(widget.total)),
+              ValueLine(
+                'Uang diterima',
+                rupiah(
+                  method == 'CASH'
+                      ? amount ?? 0
+                      : confirmed
+                      ? widget.total
+                      : 0,
+                ),
+              ),
+              const Divider(height: 1),
+              ValueLine('Total bayar', rupiah(widget.total), strong: true),
+            ],
           ),
         ),
       ],

@@ -37,12 +37,42 @@ class BusinessApi {
   final AppConfig config;
   final String? Function() accessToken;
 
+  Future<(List<Json>, bool)> readPage(
+    String path,
+    int page,
+    int limit,
+    Map<String, String> filters,
+  ) async {
+    Future<List<Json>> fetch(int number) async {
+      final rows = await request(
+        'GET',
+        path,
+        query: {...filters, 'limit': '$limit', 'page': '$number'},
+      );
+      if (rows is! List) throw const FormatException();
+      return rows.whereType<Json>().toList();
+    }
+
+    final rows = await fetch(page);
+    return (rows, rows.length == limit && (await fetch(page + 1)).isNotEmpty);
+  }
+
   Future<dynamic> request(
     String method,
     String path, {
     Map<String, String>? query,
     Json? body,
     String? intent,
+  }) => sendRequest(method, path, query: query, body: body, intent: intent);
+
+  @protected
+  Future<dynamic> sendRequest(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Json? body,
+    String? intent,
+    void Function(Json)? onMeta,
   }) async {
     var token = accessToken();
     if (token == null) throw const ApiError(401, 'NO_SESSION');
@@ -77,6 +107,8 @@ class BusinessApi {
       if (decoded is! Json || !decoded.containsKey('data')) {
         throw const FormatException();
       }
+      final meta = decoded['meta'];
+      if (meta is Json) onMeta?.call(meta);
       return decoded['data'];
     }
 

@@ -1,6 +1,10 @@
+import 'ui/tea_form.dart';
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:uuid/uuid.dart';
+
 import 'list_filters.dart';
 
 import 'package:flutter/material.dart';
@@ -20,7 +24,7 @@ class InputSpec {
     this.units = false,
     this.options,
   });
-  final Map<String,String>? options;
+  final Map<String, String>? options;
   final String key, label;
   final bool number, optional, positive, decimal, units;
   String? validate(String value) {
@@ -53,11 +57,13 @@ class Records extends StatefulWidget {
     required this.write,
     this.detail,
     this.editable,
+    this.createPage,
   });
   final BusinessApi api;
   final String path;
   final List<InputSpec> fields;
   final bool write;
+  final WidgetBuilder? createPage;
   final bool Function(Json)? editable;
   final Widget Function(Json)? detail;
   @override
@@ -65,21 +71,24 @@ class Records extends StatefulWidget {
 }
 
 class _RecordsState extends State<Records> {
-  Map<String,String> filters = {};
+  Map<String, String> filters = {};
+  final search = TextEditingController();
   String q = '';
   Timer? timer;
   int version = 0, page = 1;
   @override
   void dispose() {
     timer?.cancel();
+    search.dispose();
     super.dispose();
   }
 
   Future<void> edit([Json? item]) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) =>
-            RecordEditor(widget.api, widget.path, widget.fields, item),
+        builder: (ctx) => item == null && widget.createPage != null
+            ? widget.createPage!(ctx)
+            : RecordEditor(widget.api, widget.path, widget.fields, item),
       ),
     );
     if (mounted && changed == true) setState(() => version++);
@@ -140,222 +149,321 @@ class _RecordsState extends State<Records> {
     'inventory/movements' =>
       '${row['type'] ?? 'Mutasi'} · ${row['delta'] ?? '—'} ${row['unit'] ?? ''} · ${row['source_reference'] ?? ''}',
     'members' => '${row['status'] ?? 'Status belum tersedia'}',
-    _ => widget.fields
-        .skip(1)
-        .where((f) => row[f.key] != null)
-        .map((f) => '${f.label}: ${valueOf(f, row[f.key])}')
-        .join(' · '),
+    _ =>
+      widget.fields
+          .skip(1)
+          .where((f) => row[f.key] != null)
+          .map((f) => '${f.label}: ${valueOf(f, row[f.key])}')
+          .join(' · '),
   };
 
+  static const labels = {
+    'purchases': (
+      'catatan pembelian',
+      'Buat Pembelian',
+      'Cari pemasok atau nomor pembelian...',
+      'Pembelian bahan dan status penerimaannya akan tampil di sini.',
+    ),
+    'expenses': (
+      'catatan pengeluaran',
+      'Tambah Pengeluaran',
+      'Cari keterangan pengeluaran...',
+      'Pengeluaran operasional yang dicatat akan tampil di sini.',
+    ),
+    'sales': (
+      'transaksi penjualan',
+      '',
+      'Cari nomor nota transaksi...',
+      'Transaksi yang selesai di kasir akan tampil di sini.',
+    ),
+    'ingredients': (
+      'bahan baku',
+      'Tambah Bahan',
+      'Cari nama bahan baku...',
+      'Bahan yang terdaftar dapat digunakan dalam resep dan pembelian.',
+    ),
+    'members': (
+      'anggota modal',
+      'Tambah Anggota',
+      'Cari nama anggota...',
+      'Daftar ini menampilkan anggota yang terdaftar untuk setoran modal.',
+    ),
+    'capital': (
+      'setoran modal',
+      'Catat Setoran Modal',
+      '',
+      'Setoran dari anggota akan tampil di sini.',
+    ),
+    'inventory': (
+      'data persediaan',
+      '',
+      'Cari nama barang...',
+      'Saldo stok bahan dan produk akan tampil di sini.',
+    ),
+    'inventory/movements': (
+      'mutasi stok',
+      '',
+      '',
+      'Perubahan jumlah stok akan tampil di sini.',
+    ),
+    'cash/movements': (
+      'mutasi kas',
+      '',
+      '',
+      'Arus kas masuk dan keluar akan tampil di sini.',
+    ),
+    'production': (
+      'catatan produksi',
+      'Buat Draf Produksi',
+      '',
+      'Batch dan hasil produksi akan tampil di sini.',
+    ),
+    'products': (
+      'produk',
+      'Tambah Produk',
+      'Cari produk atau SKU...',
+      'Produk yang terdaftar akan tampil di sini.',
+    ),
+  };
+
+  void resetSearch() {
+    timer?.cancel();
+    search.clear();
+    setState(() {
+      q = '';
+      filters = {};
+      page = 1;
+      version++;
+    });
+  }
+
+  Future<void> openFilters() async {
+    final next = await Navigator.of(context).push<Map<String, String>>(
+      MaterialPageRoute(builder: (_) => ListFilters(widget.path, filters)),
+    );
+    if (mounted && next != null) {
+      setState(() {
+        filters = next;
+        page = 1;
+        version++;
+      });
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      if (const {'products','ingredients','sales','expenses','inventory','purchases','members'}.contains(widget.path))
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-        child: TextField(
-          decoration: const InputDecoration(
-            hintText: 'Cari data',
-            prefixIcon: Icon(Icons.search, size: 20, color: Tea.muted),
+  Widget build(BuildContext context) {
+    final (noun, createLabel, hint, description) =
+        labels[widget.path] ??
+        (
+          'data',
+          'Tambah Data',
+          'Cari data...',
+          'Catatan yang tersimpan akan tampil di sini.',
+        );
+    final canCreate = widget.write || widget.createPage != null;
+    final filterable = const {
+      'sales',
+      'expenses',
+      'products',
+      'purchases',
+      'production',
+      'capital',
+      'cash/movements',
+      'inventory/movements',
+    }.contains(widget.path);
+    final filtered = q.isNotEmpty || filters.isNotEmpty;
+
+    return Column(
+      children: [
+        if (hint.isNotEmpty || filterable)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: TeaSearchFilterBar(
+              controller: search,
+              hint: hint,
+              onChanged: (v) {
+                timer?.cancel();
+                timer = Timer(
+                  const Duration(milliseconds: 300),
+                  () => setState(() {
+                    q = v.trim();
+                    page = 1;
+                  }),
+                );
+              },
+              onFilter: filterable ? openFilters : null,
+              filterCount: filters.length,
+            ),
           ),
-          onChanged: (v) {
-            timer?.cancel();
-            timer = Timer(
-              const Duration(milliseconds: 300),
-              () => setState(() {
-                q = v.trim();
-                page = 1;
-              }),
-            );
-          },
-        ),
-      ),
-      if (const {'sales', 'expenses', 'products'}.contains(widget.path))
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Row(
-            children: [
-              OutlinedButton.icon(
-                icon: const Icon(Icons.filter_list, size: 17),
-                label: Text(
-                  filters.isEmpty ? 'Filter' : 'Filter (${filters.length})',
-                ),
-                onPressed: () async {
-                  final next = await showModalBottomSheet<Map<String, String>>(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) => ListFilters(widget.path, filters),
-                  );
-                  if (mounted && next != null) {
-                    setState(() {
-                      filters = next;
-                      page = 1;
-                      version++;
-                    });
-                  }
-                },
-              ),
-              const Spacer(),
-              if (widget.write)
-                TextButton.icon(
-                  icon: const Icon(Icons.add, size: 17),
-                  label: const Text('Tambah'),
-                  onPressed: edit,
-                ),
-            ],
-          ),
-        )
-      else if (widget.write)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton.icon(
-                icon: const Icon(Icons.add, size: 17),
-                label: const Text('Tambah'),
-                onPressed: edit,
-              ),
-            ],
-          ),
-        ),
-      Expanded(
-        child: DataView(
-          api: widget.api,
-          key: ValueKey((q, version, page)),
-          load: () => widget.api.request(
-            'GET',
-            widget.path,
-            query: {'q': q, 'page': '$page', 'limit': '20', ...filters},
-          ),
-          builder: (data, refresh) {
-            if (data is! List) {
-              return const TeaEmpty(
-                message: 'Format daftar tidak dikenal.',
-              );
-            }
-            final rows = data.whereType<Json>().toList();
-            return Column(
-              children: [
-                Expanded(
-                  child: rows.isEmpty
-                      ? TeaEmpty(
-                          icon: icon,
-                          message: q.isEmpty
-                              ? 'Belum ada data.'
-                              : 'Tidak ada hasil.',
+        Expanded(
+          child: DataView(
+            api: widget.api,
+            key: ValueKey((q, version, page)),
+            load: () => widget.api.readPage(widget.path, page, 20, {
+              if (q.isNotEmpty) 'q': q,
+              ...filters,
+            }),
+            builder: (data, refresh) {
+              final (rows, hasNext) = data as (List<Json>, bool);
+              if (rows.isEmpty) {
+                return TeaRefreshEmpty(
+                  onRefresh: () async => refresh(),
+                  icon: icon,
+                  title: filtered
+                      ? 'Tidak ada hasil yang cocok'
+                      : 'Belum ada $noun',
+                  message: filtered
+                      ? 'Coba kata kunci lain atau hapus filter.'
+                      : description,
+                  action: page > 1 && !filtered
+                      ? FilledButton.icon(
+                          onPressed: () => setState(() => page = 1),
+                          icon: const Icon(Icons.first_page),
+                          label: const Text('Kembali ke halaman pertama'),
                         )
-                      : RefreshIndicator(
-                          color: Tea.brown,
-                          onRefresh: () async => refresh(),
-                          child: ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                            itemCount: rows.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (context, i) {
-                              final row = rows[i];
-                              final subtitle = subtitleFor(row);
-                              final status = row['status'];
-                              return TeaCard(
-                                padding: EdgeInsets.zero,
-                                child: ListTile(
-                                  leading: TeaIcon(icon, size: 38),
-                                  title: Text(
-                                    '${row[widget.fields.first.key] ?? 'Tanpa nama'}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  subtitle: subtitle.isEmpty
-                                      ? null
-                                      : Text(
-                                          subtitle,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                  trailing: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (status != null)
-                                        TeaPill(
-                                          '$status',
-                                          tone: tone('$status'),
-                                        ),
-                                      if (widget.write &&
-                                          (widget.editable?.call(row) ?? true))
-                                        IconButton(
-                                          tooltip: 'Ubah',
-                                          icon: const Icon(
-                                            Icons.edit_outlined,
-                                            size: 18,
-                                          ),
-                                          onPressed: () => edit(row),
-                                        ),
-                                    ],
-                                  ),
-                                  onTap: widget.detail == null
-                                      ? null
-                                      : () => Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                widget.detail!(row),
-                                          ),
-                                        ),
-                                ),
-                              );
-                            },
+                      : filtered
+                      ? FilledButton.icon(
+                          onPressed: resetSearch,
+                          icon: const Icon(Icons.filter_alt_off_outlined),
+                          label: const Text('Reset pencarian dan filter'),
+                        )
+                      : canCreate
+                      ? FilledButton.icon(
+                          onPressed: () => edit(),
+                          icon: const Icon(Icons.add),
+                          label: Text(createLabel),
+                        )
+                      : null,
+                );
+              }
+              return Column(
+                children: [
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: Tea.brown,
+                      onRefresh: () async => refresh(),
+                      child: ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                        itemCount: rows.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, i) {
+                          final row = rows[i];
+                          final subtitle = subtitleFor(row);
+                          final status = row['status'];
+                          return TeaCard(
+                            padding: EdgeInsets.zero,
+                            child: ListTile(
+                              leading: TeaIcon(icon, size: 38),
+                              title: Text(
+                                '${row[widget.fields.first.key] ?? 'Tanpa nama'}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: subtitle.isEmpty
+                                  ? null
+                                  : Text(
+                                      subtitle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (status != null)
+                                    TeaPill('$status', tone: tone('$status')),
+                                  if (widget.write &&
+                                      (widget.editable?.call(row) ?? true))
+                                    IconButton(
+                                      tooltip: 'Ubah',
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        size: 18,
+                                      ),
+                                      onPressed: () => edit(row),
+                                    ),
+                                ],
+                              ),
+                              onTap: widget.detail == null
+                                  ? null
+                                  : () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => widget.detail!(row),
+                                      ),
+                                    ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  if (page > 1 || hasNext)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          IconButton(
+                            tooltip: 'Sebelumnya',
+                            onPressed: page > 1
+                                ? () => setState(() => page--)
+                                : null,
+                            icon: const Icon(Icons.chevron_left, size: 20),
                           ),
+                          Text(
+                            'Halaman $page',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Tea.muted,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Berikutnya',
+                            onPressed: hasNext
+                                ? () => setState(() => page++)
+                                : null,
+                            icon: const Icon(Icons.chevron_right, size: 20),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (canCreate)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: TeaListFab(
+                          createLabel,
+                          () => edit(),
+                          tooltip: createLabel,
                         ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        tooltip: 'Sebelumnya',
-                        onPressed: page > 1
-                            ? () => setState(() => page--)
-                            : null,
-                        icon: const Icon(Icons.chevron_left, size: 20),
                       ),
-                      Text(
-                        'Halaman $page',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Tea.muted,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Berikutnya',
-                        onPressed: rows.length == 20
-                            ? () => setState(() => page++)
-                            : null,
-                        icon: const Icon(Icons.chevron_right, size: 20),
-                      ),
-                      IconButton(
-                        tooltip: 'Muat ulang',
-                        onPressed: refresh,
-                        icon: const Icon(Icons.refresh, size: 18),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
+                    ),
+                ],
+              );
+            },
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
-class RecordEditor extends StatefulWidget {
-  const RecordEditor(this.api, this.path, this.fields, this.item, {super.key,this.confirmation});
+class RecordEditor extends StatefulWidget implements TeaRoutePage {
+  const RecordEditor(
+    this.api,
+    this.path,
+    this.fields,
+    this.item, {
+    super.key,
+    this.confirmation,
+    this.embedded = false,
+  });
+  final bool embedded;
   final String? confirmation;
   final BusinessApi api;
   final String path;
@@ -381,10 +489,12 @@ class _RecordEditorState extends State<RecordEditor> {
       'capital' => 'Setoran Modal',
       'users' => 'Staf',
       'purchases' => 'Pembelian',
+      _ when widget.path.endsWith('/payments') => 'Pembayaran',
       _ => 'Data',
     };
     return '${widget.item == null ? 'Tambah' : 'Ubah'} $noun';
   }
+
   Future<bool> confirm(String message) async =>
       await showDialog<bool>(
         useRootNavigator: false,
@@ -415,7 +525,9 @@ class _RecordEditorState extends State<RecordEditor> {
     } else {
       if (!form.currentState!.validate()) return;
       form.currentState!.save();
-      if(widget.confirmation!=null && !await confirm(widget.confirmation!)) return;
+      if (widget.confirmation != null && !await confirm(widget.confirmation!)) {
+        return;
+      }
       if (widget.path == 'products') values['is_active'] = active;
     }
     if (!mounted) return;
@@ -425,7 +537,8 @@ class _RecordEditorState extends State<RecordEditor> {
     });
     try {
       final id = widget.item?['id'];
-      if (id == null && (widget.path == 'capital' || widget.path.endsWith('/payments'))) {
+      if (id == null &&
+          (widget.path == 'capital' || widget.path.endsWith('/payments'))) {
         final payload = jsonEncode(values);
         if (payload != lastPayload) {
           operationKey = const Uuid().v4();
@@ -463,28 +576,59 @@ class _RecordEditorState extends State<RecordEditor> {
         Navigator.pop(context);
       }
     },
-    child: Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: SafeArea(
-        top: false,
-        child: Form(
-          key: form,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-            children: [
-              for (final f in widget.fields)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: f.options!=null ? DropdownButtonFormField<String>(
-                    initialValue:f.options!.containsKey(widget.item?[f.key]) ? widget.item![f.key].toString() : null,
-                    decoration:InputDecoration(labelText:f.label,helperText:f.options!.isEmpty?'Belum dikonfigurasi':null),
-                    isExpanded:true,items:[for(final e in f.options!.entries) DropdownMenuItem(value:e.key,child:Text(e.value))],
-                    validator:(v)=>f.validate(v??''),onSaved:(v)=>values[f.key]=v,
-                    onChanged:busy?null:(_)=>setState(()=>dirty=true),
-                  ) : TextFormField(
+    child: widget.embedded
+        ? editor()
+        : TeaScaffold(title: title, body: editor()),
+  );
+
+  Widget editor() => Form(
+    key: form,
+    child: TeaFormBody(
+      title: switch (widget.path) {
+        'members' => 'Identitas anggota',
+        'users' => 'Identitas staf',
+        'ingredients' => 'Informasi bahan',
+        'capital' => 'Rincian setoran',
+        'products' => 'Informasi produk',
+        _ => "Rincian ${title.split(' ').skip(1).join(' ').toLowerCase()}",
+      },
+      icon: switch (widget.path) {
+        'members' || 'users' => Icons.person_outline,
+        'capital' => Icons.savings_outlined,
+        _ => Icons.edit_note,
+      },
+      action: TeaFormAction(
+        busy ? 'Memproses...' : 'Simpan',
+        busy ? null : save,
+      ),
+      children: [
+        for (final f in widget.fields)
+          TeaFormField(
+            f.label,
+            f.options != null
+                ? DropdownButtonFormField<String>(
+                    initialValue: f.options!.containsKey(widget.item?[f.key])
+                        ? widget.item![f.key].toString()
+                        : null,
+                    decoration: InputDecoration(
+                      helperText: f.options!.isEmpty
+                          ? 'Belum dikonfigurasi'
+                          : null,
+                    ),
+                    isExpanded: true,
+                    items: [
+                      for (final e in f.options!.entries)
+                        DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    ],
+                    validator: (v) => f.validate(v ?? ''),
+                    onSaved: (v) => values[f.key] = v,
+                    onChanged: busy
+                        ? null
+                        : (_) => setState(() => dirty = true),
+                  )
+                : TextFormField(
                     enabled: !busy,
                     initialValue: widget.item?[f.key]?.toString(),
-                    decoration: InputDecoration(labelText: f.label),
                     keyboardType: f.number
                         ? TextInputType.number
                         : TextInputType.text,
@@ -503,42 +647,35 @@ class _RecordEditorState extends State<RecordEditor> {
                           : raw;
                     },
                   ),
-                ),
-              if (widget.path == 'products')
-                SwitchListTile(
-                  title: const Text('Produk aktif'),
-                  value: active,
-                  onChanged: busy
-                      ? null
-                      : (v) => setState(() {
-                          active = v;
-                          dirty = true;
-                        }),
-                ),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(
-                    error!,
-                    style: const TextStyle(fontSize: 12, color: Tea.red),
-                  ),
-                ),
-              FilledButton(
-                onPressed: busy ? null : save,
-                child: Text(busy ? 'Memproses…' : 'Simpan'),
-              ),
-              if (widget.item != null) ...[
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: busy ? null : () => save(delete: true),
-                  style: OutlinedButton.styleFrom(foregroundColor: Tea.red),
-                  child: const Text('Hapus'),
-                ),
-              ],
-            ],
           ),
-        ),
-      ),
+        if (widget.path == 'products')
+          SwitchListTile(
+            title: const Text('Produk aktif'),
+            value: active,
+            onChanged: busy
+                ? null
+                : (v) => setState(() {
+                    active = v;
+                    dirty = true;
+                  }),
+          ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              error!,
+              style: const TextStyle(fontSize: 12, color: Tea.red),
+            ),
+          ),
+        if (widget.item != null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: busy ? null : () => save(delete: true),
+            style: OutlinedButton.styleFrom(foregroundColor: Tea.red),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ],
     ),
   );
 }

@@ -1,4 +1,4 @@
-﻿# Tea Time POS Mobile
+# Tea Time POS Mobile
 
 Aplikasi kasir internal berbasis Flutter untuk Android dan web. Kasir memilih produk, meninjau keranjang, dan mengonfirmasi pembayaran. Owner mengelola katalog, bahan, resep, HPP, persediaan, dan keuangan sesuai izin profil. Seluruh data bisnis berasal dari REST API `tea-time-pos-api`; tidak ada data demo di runtime.
 
@@ -70,10 +70,16 @@ Lihat ID perangkat dengan `flutter devices`. Konfigurasi VS Code **Tea Time — 
 
 ### Perangkat Android Fisik
 
-Gunakan alamat LAN host (mis. `http://192.168.1.10:3000/api/v1`) atau backend HTTPS. Pastikan ponsel dan komputer berada di jaringan yang sama serta firewall mengizinkan port 3000. Perangkat fisik tidak memakai default emulator; timpa alamatnya. Build release memerlukan HTTPS.
+Untuk memakai backend lokal di port 3000, hubungkan ponsel melalui USB dan aktifkan USB debugging. Gunakan ID dari `adb devices`. Skrip berikut memasang ulang penerusan port ADB dan menjalankan aplikasi debug dengan alamat loopback ponsel.
 
 ```powershell
-flutter run -d <device-id> --dart-define=API_BASE_URL=http://192.168.1.10:3000/api/v1
+adb devices
+.\run_live.ps1 -Usb -Device <device-id>
+```
+
+Untuk APK release, isi `API_BASE_URL` dengan URL backend HTTPS yang dapat dijangkau ponsel.
+
+```powershell
 flutter build apk --release --dart-define-from-file=.env.device.json
 ```
 
@@ -142,10 +148,10 @@ Provider menyimpan keranjang. Sesi dan intent pembayaran tertunda disimpan di se
 
 ## Status verifikasi
 
-- `flutter analyze` bersih dan `flutter test` lulus (39 test, 6 tes live dilewati tanpa kredensial).
+- `flutter analyze` bersih dan `flutter test` lulus (49 test, 6 tes live dilewati tanpa kredensial).
 - Tes live dengan tiga akun nyata lulus: login, `/me`, produk kosong, dashboard, empat laporan, CRUD produk, penolakan sesi, kegagalan koneksi, dan pencabutan refresh token saat logout.
 - UI live di Chrome diverifikasi untuk Beranda, Kasir, Produk, Keuangan, Lainnya, Profil, serta peran kasir dan finance.
 - Database bisnis masih kosong: belum ada produk, bahan, akun kas, saldo awal, atau transaksi. Isi master data melalui aplikasi sebelum go-live.
-- Perangkat Android fisik, printer thermal, dan remote Git frontend belum tersedia.
+- Koneksi backend dan startup hingga layar login telah diuji pada HP Android fisik melalui USB. Alur transaksi dan printer thermal pada perangkat fisik masih perlu diuji.
 
 [Panduan pengguna](docs/GUIDE.md) · [Kontrak API](docs/API_CONTRACT.md) · [Pedoman UI](docs/UI_GUIDELINES.md) · [Handoff](docs/HANDOFF.md) · [Pengujian](docs/TESTING.md)

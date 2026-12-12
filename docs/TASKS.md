@@ -1,5 +1,46 @@
 # Daftar tugas
 
+## Pembersihan file tidak terpakai, 11 Desember 2026
+
+- [x] Audit semua file Dart dari entrypoint `main.dart`; tidak ada file yatim.
+- [x] Hapus dependensi `cupertino_icons` yang tidak dipakai.
+- [x] Audit aset font/gambar; semua aset runtime terpakai.
+- [x] Bersihkan build/cache (~3.7 GB) dengan `flutter clean` dan pulihkan `flutter pub get`.
+
+## Ikon Android, 11 Desember 2026
+
+- [x] Ganti ikon launcher template Flutter dengan aset IconKitchen (mdpi–xxxhdpi).
+- [x] Tambahkan adaptive icon `mipmap-anydpi-v26` dengan layer background, foreground, dan monochrome.
+- [x] Verifikasi build APK, isi paket, dan tampilan ikon di emulator.
+
+## Halaman daftar data, 11 Desember 2026
+
+- [x] Hapus tombol/ikon Muat ulang; semua daftar memakai pull-to-refresh.
+- [x] Empty state: satu CTA utama di tengah, FAB disembunyikan.
+- [x] FAB lingkaran berikon `+` hanya saat data tersedia.
+- [x] Gabungkan Search dan Filter dalam satu baris (`TeaSearchFilterBar`).
+- [x] Uji daftar berisi 0, 20 dan 21 catatan serta akses hanya-baca.
+
+## Form menu Lainnya, 11 Desember 2026
+
+- [x] Audit AppBar pada rute Lainnya, seragamkan kartu dan aksi form, serta uji validasi Tambah Anggota saat keyboard terbuka.
+
+## Splash screen, 11 Desember 2026
+
+- [x] Pusatkan ikon daun, judul, subjudul, deskripsi dan loading bar pada splash.
+
+## Metode pembayaran, 11 Desember 2026
+
+- [x] Format uang diterima dan verifikasi lima chip, kembalian, serta nilai integer yang dikirim ke checkout.
+
+## Backend lokal melalui USB, 11 Desember 2026
+
+- [x] Verifikasi koneksi backend lokal dan startup sampai login di HP fisik via USB.
+
+## Dock navigasi, 11 Desember 2026
+
+- [x] Terapkan dock putih dengan urutan Beranda, Produk, Kasir, Keuangan, Lainnya untuk owner.
+
 ## Exact next task
 
 Isi master data melalui UI owner di staging: produk, bahan, resep/HPP, akun kas, dan saldo awal yang disetujui owner. Setelah akun kas tersedia, jalankan satu checkout uji terkontrol, void dengan alasan jelas, lalu cocokkan buku kas dan laporan.

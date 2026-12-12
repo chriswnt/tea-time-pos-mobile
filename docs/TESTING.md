@@ -2,14 +2,14 @@
 
 Pengujian berjalan pada host Windows menggunakan `flutter_test`, transport HTTP loopback, dan backend Express lokal. Runtime tidak lagi memakai data demo; fixture sintetis hanya ada di `test/support/mock_api.dart`.
 
-## Ringkasan terakhir (10 Desember 2026)
+## Ringkasan terakhir (11 Desember 2026)
 
 - `flutter analyze`: bersih.
-- `flutter test`: 39 lulus; 6 tes live dilewati bila kredensial tidak tersedia.
+- `flutter test`: 49 lulus; 6 tes live dilewati bila kredensial tidak tersedia.
 - Live test tiga peran: lulus.
 - Verifikasi Chrome live dengan backend dan Supabase asli: lulus.
 
-## Cakupan otomatis (39 test)
+## Cakupan otomatis (49 test)
 
 | Skenario | Bukti |
 |---|---|
@@ -31,6 +31,7 @@ Pengujian berjalan pada host Windows menggunakan `flutter_test`, transport HTTP 
 | Katalog hingga keranjang pada 320–640 dp, teks 200% | layout_test |
 | Format rupiah dan pembatasan peran | workspace_test |
 | Beranda, checkout QRIS, KTM, tambah produk, single-appbar | redesign_test |
+| Daftar 0/20/21 catatan, empty state, FAB lingkaran, pull-to-refresh, akses hanya-baca | records_list_test |
 | Router Express + PGlite: tiga peran, akses, CRUD, checkout idempotent, resep/HPP, pembelian, pengeluaran, laporan | backend_integration_test |
 
 ## Tes live opt-in

@@ -1,3 +1,5 @@
+import 'ui/tea_form.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -87,11 +89,7 @@ class MorePage extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.chevron_right,
-                    size: 20,
-                    color: Tea.muted,
-                  ),
+                  const Icon(Icons.chevron_right, size: 20, color: Tea.muted),
                 ],
               ),
             ),
@@ -104,8 +102,7 @@ class MorePage extends StatelessWidget {
                   subtitle: 'Nama, peran dan sesi akun',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) =>
-                          ProfilePage(staff: staff, logout: logout),
+                      builder: (_) => ProfilePage(staff: staff, logout: logout),
                     ),
                   ),
                 ),
@@ -114,24 +111,29 @@ class MorePage extends StatelessWidget {
                     icon: Icons.storefront_outlined,
                     title: 'Pengaturan Usaha',
                     subtitle: 'Nama usaha, zona waktu dan diskon KTM',
-                    onTap: () => push(context, SettingsPage(api: api, writable:staff.can('settings.write'))),
+                    onTap: () => push(
+                      context,
+                      SettingsPage(
+                        api: api,
+                        writable: staff.can('settings.write'),
+                      ),
+                    ),
                   ),
                 if (staff.role == 'owner')
                   TeaMenuRow(
                     icon: Icons.manage_accounts_outlined,
                     title: 'Manajemen Pengguna',
                     subtitle: 'Peran dan akses staf',
-                    onTap: () => push(context, UsersPage(staff: staff, api:api)),
+                    onTap: () =>
+                        push(context, UsersPage(staff: staff, api: api)),
                   ),
                 if (staff.can('reports.sales') || staff.can('products.read'))
                   TeaMenuRow(
                     icon: Icons.file_download_outlined,
                     title: 'Ekspor Data',
                     subtitle: 'Salin laporan ke CSV atau JSON',
-                    onTap: () => push(
-                      context,
-                      ExportPage(api: api, staff: staff),
-                    ),
+                    onTap: () =>
+                        push(context, ExportPage(api: api, staff: staff)),
                   ),
               ],
             ),
@@ -156,7 +158,9 @@ class MorePage extends StatelessWidget {
                       (_) => Records(
                         api,
                         'ingredients',
-                        api is TeaTimeApi ? backendIngredientFields : ingredientFields,
+                        api is TeaTimeApi
+                            ? backendIngredientFields
+                            : ingredientFields,
                         write:
                             staff.role == 'owner' &&
                             staff.can('ingredients.write'),
@@ -179,11 +183,8 @@ class MorePage extends StatelessWidget {
                     icon: Icons.price_change_outlined,
                     title: 'Simulasi Harga',
                     subtitle: 'Margin, diskon dan komisi',
-                    onTap: () => open(
-                      context,
-                      'Simulasi Harga',
-                      (_) => const Pricing(),
-                    ),
+                    onTap: () =>
+                        open(context, 'Simulasi Harga', (_) => const Pricing()),
                   ),
                 for (final entry in operations.entries)
                   TeaMenuRow(
@@ -245,6 +246,25 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Profil Saya')),
+    bottomNavigationBar: TeaFormAction(
+      'Ubah Profil',
+      () => showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Ubah Profil'),
+          content: const Text(
+            'Perubahan nama, email dan peran akun dilakukan oleh owner melalui dashboard pengelola. Aplikasi mobile menampilkan profil yang diberikan server.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tutup'),
+            ),
+          ],
+        ),
+      ),
+      icon: Icons.person_outline,
+    ),
     body: SafeArea(
       top: false,
       child: ListView(
@@ -301,24 +321,7 @@ class ProfilePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text('Ubah Profil'),
-                content: const Text(
-                  'Perubahan nama, email dan peran akun dilakukan oleh owner melalui dashboard pengelola. Aplikasi mobile menampilkan profil yang diberikan server.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Tutup'),
-                  ),
-                ],
-              ),
-            ),
-            child: const Text('Ubah Profil'),
-          ),
+
           if (logout != null) ...[
             const SizedBox(height: 10),
             Center(child: logout!),
@@ -330,7 +333,7 @@ class ProfilePage extends StatelessWidget {
 }
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.api, this.writable=false});
+  const SettingsPage({super.key, required this.api, this.writable = false});
   final BusinessApi api;
   final bool writable;
 
@@ -338,32 +341,70 @@ class SettingsPage extends StatelessWidget {
     String name = settings['brand_name'] ?? '';
     String address = settings['brand_address'] ?? '';
     int? discount = settings['ktm_discount_per_unit'];
-    final update = await showDialog<Json>(context:context,useRootNavigator:false,builder:(ctx)=>
-      StatefulBuilder(builder:(ctx,setDialogState)=>AlertDialog(
-        title:const Text('Ubah pengaturan usaha'),
-        content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-          TextFormField(initialValue:name,maxLength:120,decoration:const InputDecoration(labelText:'Nama usaha'),
-            onChanged:(v)=>setDialogState(()=>name=v.trim())),
-          TextFormField(initialValue:address,maxLength:300,decoration:const InputDecoration(labelText:'Alamat'),
-            onChanged:(v)=>address=v.trim()),
-          TextFormField(initialValue:discount?.toString(),keyboardType:TextInputType.number,
-            decoration:const InputDecoration(labelText:'Diskon KTM per botol (Rp)'),
-            onChanged:(v)=>setDialogState(()=>discount=int.tryParse(v))),
-        ])),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),
-          FilledButton(onPressed:name.isEmpty || (discount ?? -1)<0 ? null : ()=>Navigator.pop(ctx,{
-            'brand_name':name,'brand_address':address,'ktm_discount_per_unit':discount,
-            'expected_revision':settings['revision'],
-          }),child:const Text('Simpan'))],
-      )));
-    if(update==null || !context.mounted) return;
+    final update = await Navigator.of(context).push<Json>(
+      MaterialPageRoute(
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, update) => TeaScaffold(
+            title: 'Ubah pengaturan usaha',
+            body: TeaFormBody(
+              title: 'Identitas dan diskon',
+              icon: Icons.storefront_outlined,
+              action: TeaFormAction(
+                'Simpan',
+                name.isEmpty || (discount ?? -1) < 0
+                    ? null
+                    : () => Navigator.pop(ctx, {
+                        'brand_name': name,
+                        'brand_address': address,
+                        'ktm_discount_per_unit': discount,
+                        'expected_revision': settings['revision'],
+                      }),
+              ),
+              children: [
+                TeaFormField(
+                  'Nama usaha',
+                  TextFormField(
+                    initialValue: name,
+                    maxLength: 120,
+                    onChanged: (v) => update(() => name = v.trim()),
+                  ),
+                ),
+                TeaFormField(
+                  'Alamat',
+                  TextFormField(
+                    initialValue: address,
+                    maxLength: 300,
+                    onChanged: (v) => address = v.trim(),
+                  ),
+                ),
+                TeaFormField(
+                  'Diskon KTM per botol (Rp)',
+                  TextFormField(
+                    initialValue: discount?.toString(),
+                    keyboardType: TextInputType.number,
+                    onChanged: (v) => update(() => discount = int.tryParse(v)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (update == null || !context.mounted) return;
     try {
-      await api.request('PATCH','settings',body:update);
-      api.accessDenied.value++; // Reload checkout policy and the authenticated workspace.
-    } on ApiError catch(e) {
-      if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message)));
+      await api.request('PATCH', 'settings', body: update);
+      api
+          .accessDenied
+          .value++; // Reload checkout policy and the authenticated workspace.
+    } on ApiError catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
     }
   }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Pengaturan Usaha')),
@@ -372,50 +413,61 @@ class SettingsPage extends StatelessWidget {
       load: () => api.request('GET', 'settings'),
       builder: (data, refresh) {
         final settings = data is Json ? data : <String, dynamic>{};
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        return Column(
           children: [
-            TeaCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  field(
-                    'Nama Usaha',
-                    '${settings['business_name'] ?? 'Belum dikonfigurasi'}',
-                  ),
-                  const Divider(),
-                  field(
-                    'Alamat',
-                    '${settings['address'] ?? 'Belum dikonfigurasi'}',
-                  ),
-                  const Divider(),
-                  field(
-                    'Zona Waktu',
-                    '${settings['timezone'] ?? 'Belum dikonfigurasi'}',
-                  ),
-                  const Divider(),
-                  field(
-                    'Diskon KTM per Botol',
-                    settings['ktm_discount_per_unit'] is num
-                        ? rupiah(settings['ktm_discount_per_unit'])
-                        : 'Belum dikonfigurasi',
-                  ),
-                ],
+            Expanded(
+              child: RefreshIndicator(
+                color: Tea.brown,
+                onRefresh: () async => refresh(),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  children: [
+                    TeaCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          field(
+                            'Nama Usaha',
+                            '${settings['business_name'] ?? 'Belum dikonfigurasi'}',
+                          ),
+                          const Divider(),
+                          field(
+                            'Alamat',
+                            '${settings['address'] ?? 'Belum dikonfigurasi'}',
+                          ),
+                          const Divider(),
+                          field(
+                            'Zona Waktu',
+                            '${settings['timezone'] ?? 'Belum dikonfigurasi'}',
+                          ),
+                          const Divider(),
+                          field(
+                            'Diskon KTM per Botol',
+                            settings['ktm_discount_per_unit'] is num
+                                ? rupiah(settings['ktm_discount_per_unit'])
+                                : 'Belum dikonfigurasi',
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (!(writable && settings['revision'] is int))
+                      const Text(
+                        'Pengaturan bisnis dikelola melalui dashboard pengelola. Data di sini mengikuti konfigurasi server.',
+                        style: TextStyle(fontSize: 11.5, color: Tea.muted),
+                      ),
+                    const SizedBox(height: 14),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 10),
             if (writable && settings['revision'] is int)
-              OutlinedButton(onPressed:()=>edit(context,settings),child:const Text('Ubah pengaturan'))
-            else const Text(
-              'Pengaturan bisnis dikelola melalui dashboard pengelola. Data di sini mengikuti konfigurasi server.',
-              style: TextStyle(fontSize: 11.5, color: Tea.muted),
-            ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: refresh,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Muat ulang pengaturan'),
-            ),
+              TeaFormAction(
+                'Ubah pengaturan',
+                () => edit(context, settings),
+                icon: Icons.edit_outlined,
+              ),
           ],
         );
       },
@@ -428,10 +480,7 @@ Widget field(String label, String value) => Padding(
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        label,
-        style: const TextStyle(fontSize: 11, color: Tea.muted),
-      ),
+      Text(label, style: const TextStyle(fontSize: 11, color: Tea.muted)),
       const SizedBox(height: 3),
       Text(
         value,
@@ -441,97 +490,192 @@ Widget field(String label, String value) => Padding(
   ),
 );
 
-class UsersPage extends StatelessWidget {
+class UsersPage extends StatefulWidget {
   const UsersPage({super.key, required this.staff, this.api});
   final BusinessApi? api;
   final Staff staff;
   @override
+  State<UsersPage> createState() => _UsersPageState();
+}
+
+class _UsersPageState extends State<UsersPage> {
+  Staff get staff => widget.staff;
+  BusinessApi? get api => widget.api;
+  final query = TextEditingController();
+  String search = '';
+  int version = 0;
+  bool _empty = false;
+  @override
+  void dispose() {
+    query.dispose();
+    super.dispose();
+  }
+
+  void _syncEmpty(bool empty) {
+    if (_empty == empty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _empty = empty);
+    });
+  }
+
+  void add() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => RecordEditor(
+          api!,
+          'users',
+          const [
+            InputSpec('name', 'Nama staf'),
+            InputSpec('email', 'Email akun Supabase terverifikasi'),
+            InputSpec(
+              'role',
+              'Peran',
+              options: {'CASHIER': 'Kasir', 'FINANCE': 'Finance'},
+            ),
+          ],
+          null,
+          confirmation: 'Hubungkan akun ini dengan peran yang dipilih?',
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Manajemen Pengguna')),
+    floatingActionButton: api != null && staff.can('users.write') && !_empty
+        ? TeaListFab('Tambah Pengguna', add)
+        : null,
     body: SafeArea(
       top: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          const SectionHeader('Akun Saat Ini'),
-          TeaMenuGroup(
-            children: [
-              TeaMenuRow(
-                icon: Icons.account_circle_outlined,
-                title: staff.name,
-                subtitle: staff.data['email']?.toString() ?? roleLabel(staff.role),
-                badge: TeaPill(roleLabel(staff.role), tone: TeaTone.dark),
-                trailing: const SizedBox.shrink(),
-              ),
-            ],
-          ),
-          if(api != null && staff.can('users.read')) ...[
-            const SectionHeader('Staf Terdaftar'),
-            DataView(api:api,load:() async {
-              final staffList = <Json>[];
-              for(int page=1;;page++) {
-                final rows = await api!.request('GET','users',query:{'page':'$page','limit':'100'}) as List;
-                staffList.addAll(rows.whereType<Json>());
-                if(rows.length<100) return staffList;
-              }
-            },builder:(rows,_)=>TeaMenuGroup(children:[
-              for(final row in rows) TeaMenuRow(icon:Icons.person_outline,title:row['name'],
-                subtitle:"${row['email'] ?? ''} / ${roleLabel(row['role'].toString().toLowerCase())}",
-                badge:TeaPill(row['active']==true?'Aktif':'Nonaktif'),trailing:const SizedBox.shrink()),
-            ])),
-          ],
-          const SectionHeader('Peran yang Didukung'),
-          TeaMenuGroup(
-            children: const [
-              TeaMenuRow(
-                icon: Icons.storefront_outlined,
-                title: 'Owner',
-                subtitle: 'Akses penuh laporan, produk, operasional dan pengaturan',
-                badge: TeaPill('Owner'),
-                trailing: SizedBox.shrink(),
-              ),
-              TeaMenuRow(
-                icon: Icons.point_of_sale_outlined,
-                title: 'Kasir',
-                subtitle: 'Katalog, keranjang, pembayaran dan riwayat',
-                badge: TeaPill('Kasir'),
-                trailing: SizedBox.shrink(),
-              ),
-              TeaMenuRow(
-                icon: Icons.account_balance_wallet_outlined,
-                title: 'Finance',
-                subtitle: 'Laporan, pengeluaran dan buku kas',
-                badge: TeaPill('Finance'),
-                trailing: SizedBox.shrink(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          OutlinedButton.icon(
-            onPressed: api != null && staff.can('users.write') ? ()=>
-              Navigator.of(context).push(MaterialPageRoute(builder:(_)=>RecordEditor(api!,'users',const [
-                InputSpec('name','Nama staf'),
-                InputSpec('email','Email akun Supabase terverifikasi'),
-                InputSpec('role','Peran',options:{'CASHIER':'Kasir','FINANCE':'Finance'}),
-              ],null,confirmation:'Hubungkan akun ini dengan peran yang dipilih?'))) : () => showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text('Tambah Pengguna'),
-                content: const Text(
-                  'Undangan dan pengaturan akses staf dilakukan melalui dashboard pengelola agar izin server tetap konsisten.',
+      child: RefreshIndicator(
+        color: Tea.brown,
+        onRefresh: () async => setState(() => version++),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+          children: [
+            const SectionHeader('Akun Saat Ini'),
+            TeaMenuGroup(
+              children: [
+                TeaMenuRow(
+                  icon: Icons.account_circle_outlined,
+                  title: staff.name,
+                  subtitle:
+                      staff.data['email']?.toString() ?? roleLabel(staff.role),
+                  badge: TeaPill(roleLabel(staff.role), tone: TeaTone.dark),
+                  trailing: const SizedBox.shrink(),
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Tutup'),
-                  ),
-                ],
-              ),
+              ],
             ),
-            icon: const Icon(Icons.person_add_alt, size: 18),
-            label: const Text('Tambah Pengguna'),
-          ),
-        ],
+            if (api != null && staff.can('users.read')) ...[
+              const SectionHeader('Staf Terdaftar'),
+              TeaSearchField(
+                controller: query,
+                hint: 'Cari nama atau email staf...',
+                onChanged: (value) =>
+                    setState(() => search = value.trim().toLowerCase()),
+              ),
+              const SizedBox(height: 8),
+              DataView(
+                key: ValueKey(version),
+                api: api,
+                load: () async {
+                  final staffList = <Json>[];
+                  for (int page = 1; ; page++) {
+                    final rows = await api!.request(
+                      'GET',
+                      'users',
+                      query: {'page': '$page', 'limit': '100'},
+                    ) as List;
+                    staffList.addAll(rows.whereType<Json>());
+                    if (rows.length < 100) return staffList;
+                  }
+                },
+                builder: (data, _) {
+                  final rows = (data as List<Json>)
+                      .where(
+                        (row) => "${row['name']} ${row['email']}"
+                            .toLowerCase()
+                            .contains(search),
+                      )
+                      .toList();
+                  _syncEmpty(rows.isEmpty);
+                  if (rows.isEmpty) {
+                    return TeaEmpty(
+                      icon: Icons.groups_outlined,
+                      title: search.isEmpty
+                          ? 'Belum ada staf terdaftar'
+                          : 'Tidak ada staf yang cocok',
+                      message: search.isEmpty
+                          ? 'Akun staf yang sudah dihubungkan akan tampil di sini.'
+                          : 'Coba nama atau email lain.',
+                      action: search.isNotEmpty
+                          ? FilledButton.icon(
+                              onPressed: () {
+                                query.clear();
+                                setState(() => search = '');
+                              },
+                              icon: const Icon(Icons.filter_alt_off_outlined),
+                              label: const Text('Reset pencarian'),
+                            )
+                          : staff.can('users.write')
+                          ? FilledButton.icon(
+                              onPressed: add,
+                              icon: const Icon(Icons.add),
+                              label: const Text('Tambah Pengguna'),
+                            )
+                          : null,
+                    );
+                  }
+                  return TeaMenuGroup(
+                    children: [
+                      for (final row in rows)
+                        TeaMenuRow(
+                          icon: Icons.person_outline,
+                          title: row['name'],
+                          subtitle:
+                              "${row['email'] ?? ''} / ${roleLabel(row['role'].toString().toLowerCase())}",
+                          badge: TeaPill(
+                            row['active'] == true ? 'Aktif' : 'Nonaktif',
+                          ),
+                          trailing: const SizedBox.shrink(),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
+            const SectionHeader('Peran yang Didukung'),
+            TeaMenuGroup(
+              children: const [
+                TeaMenuRow(
+                  icon: Icons.storefront_outlined,
+                  title: 'Owner',
+                  subtitle:
+                      'Akses penuh laporan, produk, operasional dan pengaturan',
+                  badge: TeaPill('Owner'),
+                  trailing: SizedBox.shrink(),
+                ),
+                TeaMenuRow(
+                  icon: Icons.point_of_sale_outlined,
+                  title: 'Kasir',
+                  subtitle: 'Katalog, keranjang, pembayaran dan riwayat',
+                  badge: TeaPill('Kasir'),
+                  trailing: SizedBox.shrink(),
+                ),
+                TeaMenuRow(
+                  icon: Icons.account_balance_wallet_outlined,
+                  title: 'Finance',
+                  subtitle: 'Laporan, pengeluaran dan buku kas',
+                  badge: TeaPill('Finance'),
+                  trailing: SizedBox.shrink(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+          ],
+        ),
       ),
     ),
   );
@@ -546,7 +690,11 @@ class ExportPage extends StatefulWidget {
 }
 
 class _ExportPageState extends State<ExportPage> {
-  late String type = widget.staff.can('sales.read') ? 'Riwayat Penjualan' : widget.staff.can('products.read') ? 'Produk' : 'Laporan Penjualan';
+  late String type = widget.staff.can('sales.read')
+      ? 'Riwayat Penjualan'
+      : widget.staff.can('products.read')
+      ? 'Produk'
+      : 'Laporan Penjualan';
   String format = 'CSV (kompatibel Excel)';
   DateTimeRange period = periodeBulanIni();
   bool busy = false;
@@ -565,21 +713,45 @@ class _ExportPageState extends State<ExportPage> {
     if (busy) return;
     setState(() => busy = true);
     try {
-      if(type=='Laporan Penjualan' && format.startsWith('CSV')) {
-        final report = await widget.api.request('GET','reports/export',query:{
-          'report':'sales','format':'csv','from':tanggalApi(period.start),'to':tanggalApi(period.end),
-        });
-        if(report is! String) throw const ApiError(0,'INVALID_EXPORT');
-        await Clipboard.setData(ClipboardData(text:report));
-        if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Laporan CSV disalin ke clipboard.')));
+      if (type == 'Laporan Penjualan' && format.startsWith('CSV')) {
+        final report = await widget.api.request(
+          'GET',
+          'reports/export',
+          query: {
+            'report': 'sales',
+            'format': 'csv',
+            'from': tanggalApi(period.start),
+            'to': tanggalApi(period.end),
+          },
+        );
+        if (report is! String) throw const ApiError(0, 'INVALID_EXPORT');
+        await Clipboard.setData(ClipboardData(text: report));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Laporan CSV disalin ke clipboard.')),
+          );
+        }
         return;
       }
-      if(type=='Laporan Penjualan'){
-        final report = await widget.api.request('GET','reports/sales',query:{
-          'from':tanggalApi(period.start),'to':tanggalApi(period.end),
-        });
-        await Clipboard.setData(ClipboardData(text:const JsonEncoder.withIndent('  ').convert(report)));
-        if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Laporan JSON disalin ke clipboard.')));
+      if (type == 'Laporan Penjualan') {
+        final report = await widget.api.request(
+          'GET',
+          'reports/sales',
+          query: {
+            'from': tanggalApi(period.start),
+            'to': tanggalApi(period.end),
+          },
+        );
+        await Clipboard.setData(
+          ClipboardData(
+            text: const JsonEncoder.withIndent('  ').convert(report),
+          ),
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Laporan JSON disalin ke clipboard.')),
+          );
+        }
         return;
       }
       final path = switch (type) {
@@ -589,12 +761,17 @@ class _ExportPageState extends State<ExportPage> {
       };
       final list = <Json>[];
       for (int page = 1; ; page++) {
-        final rows = await widget.api.request('GET', path, query: {
-          'page': '$page', 'limit': '100',
-          if (type != 'Produk') 'from': tanggalApi(period.start),
-          if (type != 'Produk') 'to': tanggalApi(period.end),
-        });
-        if (rows is! List) throw const ApiError(0,'INVALID_EXPORT');
+        final rows = await widget.api.request(
+          'GET',
+          path,
+          query: {
+            'page': '$page',
+            'limit': '100',
+            if (type != 'Produk') 'from': tanggalApi(period.start),
+            if (type != 'Produk') 'to': tanggalApi(period.end),
+          },
+        );
+        if (rows is! List) throw const ApiError(0, 'INVALID_EXPORT');
         list.addAll(rows.whereType<Json>());
         if (rows.length < 100) break;
       }
@@ -638,6 +815,7 @@ class _ExportPageState extends State<ExportPage> {
       final text = '$value'.replaceAll('"', '""');
       return '"$text"';
     }
+
     return [
       headers.map(cell).join(','),
       for (final row in rows)
@@ -648,92 +826,88 @@ class _ExportPageState extends State<ExportPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Ekspor Data')),
-    body: SafeArea(
-      top: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          TeaCard(
-            child: Column(
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: type,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Jenis data'),
-                  items: [
-                    if(widget.api is TeaTimeApi && widget.staff.can('reports.sales'))
-                      const DropdownMenuItem(value:'Laporan Penjualan',child:Text('Laporan Penjualan')),
-                    if(widget.staff.can('sales.read')) const DropdownMenuItem(
-                      value: 'Riwayat Penjualan',
-                      child: Text('Riwayat Penjualan'),
-                    ),
-                    if(widget.staff.can('products.read')) const DropdownMenuItem(
-                      value: 'Produk',
-                      child: Text('Produk'),
-                    ),
-                    if(widget.staff.can('expenses.read')) const DropdownMenuItem(
-                      value: 'Pengeluaran',
-                      child: Text('Pengeluaran'),
-                    ),
-                  ],
-                  onChanged: (v) => setState(() => type = v ?? type),
+    body: TeaFormBody(
+      title: 'Pilihan ekspor',
+      icon: Icons.file_download_outlined,
+      action: TeaFormAction(
+        busy ? 'Menyiapkan...' : 'Ekspor',
+        busy ? null : export,
+        icon: Icons.content_copy,
+      ),
+      children: [
+        TeaFormField(
+          'Jenis data',
+          DropdownButtonFormField<String>(
+            initialValue: type,
+            isExpanded: true,
+
+            items: [
+              if (widget.api is TeaTimeApi && widget.staff.can('reports.sales'))
+                const DropdownMenuItem(
+                  value: 'Laporan Penjualan',
+                  child: Text('Laporan Penjualan'),
                 ),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: choosePeriod,
-                  borderRadius: Tea.radiusSmall,
-                  child: InputDecorator(
-                    decoration: const InputDecoration(labelText: 'Periode'),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${periodeRingkas(period.start)} – ${periodeRingkas(period.end)}',
-                            style: const TextStyle(fontSize: 12.5),
-                          ),
-                        ),
-                        const Icon(
-                          Icons.date_range,
-                          size: 18,
-                          color: Tea.muted,
-                        ),
-                      ],
+              if (widget.staff.can('sales.read'))
+                const DropdownMenuItem(
+                  value: 'Riwayat Penjualan',
+                  child: Text('Riwayat Penjualan'),
+                ),
+              if (widget.staff.can('products.read'))
+                const DropdownMenuItem(value: 'Produk', child: Text('Produk')),
+              if (widget.staff.can('expenses.read'))
+                const DropdownMenuItem(
+                  value: 'Pengeluaran',
+                  child: Text('Pengeluaran'),
+                ),
+            ],
+            onChanged: (v) => setState(() => type = v ?? type),
+          ),
+        ),
+        const SizedBox(height: 12),
+        InkWell(
+          onTap: choosePeriod,
+          borderRadius: Tea.radiusSmall,
+          child: TeaFormField(
+            'Periode',
+            InputDecorator(
+              decoration: const InputDecoration(),
+
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${periodeRingkas(period.start)} – ${periodeRingkas(period.end)}',
+                      style: const TextStyle(fontSize: 12.5),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: format,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Format'),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'CSV (kompatibel Excel)',
-                      child: Text('CSV (kompatibel Excel)'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'JSON',
-                      child: Text('JSON'),
-                    ),
-                  ],
-                  onChanged: (v) => setState(() => format = v ?? format),
-                ),
-              ],
+                  const Icon(Icons.date_range, size: 18, color: Tea.muted),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 14),
-          FilledButton.icon(
-            onPressed: busy ? null : export,
-            icon: const Icon(Icons.content_copy, size: 18),
-            label: Text(busy ? 'Menyiapkan…' : 'Ekspor'),
+        ),
+        const SizedBox(height: 12),
+        TeaFormField(
+          'Format',
+          DropdownButtonFormField<String>(
+            initialValue: format,
+            isExpanded: true,
+
+            items: const [
+              DropdownMenuItem(
+                value: 'CSV (kompatibel Excel)',
+                child: Text('CSV (kompatibel Excel)'),
+              ),
+              DropdownMenuItem(value: 'JSON', child: Text('JSON')),
+            ],
+            onChanged: (v) => setState(() => format = v ?? format),
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Data disalin ke clipboard agar dapat ditempel ke Excel atau aplikasi lain. Tidak ada kredensial yang diekspor.',
-            style: TextStyle(fontSize: 11, color: Tea.muted),
-          ),
-        ],
-      ),
+        ),
+        const Text(
+          'Data disalin ke clipboard agar dapat ditempel ke Excel atau aplikasi lain. Tidak ada kredensial yang diekspor.',
+          style: TextStyle(fontSize: 11, color: Tea.muted),
+        ),
+      ],
     ),
   );
 }
@@ -775,9 +949,8 @@ class HelpPage extends StatelessWidget {
               child: TeaCard(
                 padding: EdgeInsets.zero,
                 child: Theme(
-                  data: Theme.of(context).copyWith(
-                    dividerColor: Colors.transparent,
-                  ),
+                  data: Theme.of(context)
+                      .copyWith(dividerColor: Colors.transparent),
                   child: ExpansionTile(
                     tilePadding: const EdgeInsets.symmetric(horizontal: 14),
                     childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
@@ -817,7 +990,11 @@ class HelpPage extends StatelessWidget {
                 SizedBox(height: 4),
                 Text(
                   'Untuk masalah akun, akses, atau data yang tidak sesuai, hubungi pengelola usaha melalui kanal internal Tea Time.',
-                  style: TextStyle(fontSize: 12, height: 1.5, color: Tea.brownSoft),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    color: Tea.brownSoft,
+                  ),
                 ),
               ],
             ),

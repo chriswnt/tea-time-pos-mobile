@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'ui/tea_design.dart';
 
+String groupRupiahDigits(String digits) =>
+    digits.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+
 String rupiah(dynamic value) {
   if (value is! num) return 'Belum dikonfigurasi';
-  final digits = value.abs().round().toString().replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (_) => '.',
-  );
+  final digits = groupRupiahDigits(value.abs().round().toString());
   return '${value < 0 ? '−' : ''}Rp$digits';
 }
 
@@ -28,15 +28,7 @@ const _bulan = [
   'November',
   'Desember',
 ];
-const _hari = [
-  'Senin',
-  'Selasa',
-  'Rabu',
-  'Kamis',
-  'Jumat',
-  'Sabtu',
-  'Minggu',
-];
+const _hari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 
 String tanggal(DateTime d) =>
     '${_hari[d.weekday - 1]}, ${d.day} ${_bulan[d.month - 1]} ${d.year}';
@@ -75,8 +67,10 @@ class DataView extends StatefulWidget {
     required this.load,
     required this.builder,
     this.api,
+    this.placeholderBuilder,
   });
   final BusinessApi? api;
+  final Widget Function(Widget)? placeholderBuilder;
   final Future<dynamic> Function() load;
   final Widget Function(dynamic, VoidCallback) builder;
   @override
@@ -112,14 +106,16 @@ class _DataViewState extends State<DataView> {
     future: result,
     builder: (context, s) {
       if (s.connectionState != ConnectionState.done) {
-        return const TeaLoading();
+        const loading = TeaLoading();
+        return widget.placeholderBuilder?.call(loading) ?? loading;
       }
       if (s.hasError) {
         final e = s.error;
-        return TeaErrorView(
+        final error = TeaErrorView(
           message: e is ApiError ? e.message : 'Tidak dapat memuat data.',
           onRetry: reload,
         );
+        return widget.placeholderBuilder?.call(error) ?? error;
       }
       return widget.builder(s.data, reload);
     },
@@ -200,47 +196,48 @@ class _OverviewState extends State<Overview> {
               if (summary is! Json) {
                 return const Center(child: Text('Ringkasan tidak tersedia.'));
               }
-              return ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text(
-                    'Ringkasan penjualan',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  ListTile(
-                    title: const Text('Penjualan bersih'),
-                    subtitle: Text(rupiah(summary['net_sales'])),
-                  ),
-                  ListTile(
-                    title: const Text('Jumlah transaksi'),
-                    subtitle: Text(
-                      '${summary['transaction_count'] ?? 'Belum tersedia'}',
+              return RefreshIndicator(
+                color: Tea.brown,
+                onRefresh: () async => refresh(),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      'Ringkasan penjualan',
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
-                  ),
-                  ListTile(
-                    title: const Text('Botol terjual'),
-                    subtitle: Text(
-                      '${summary['quantity_sold'] ?? 'Belum tersedia'}',
-                    ),
-                  ),
-                  if (summary['transaction_count'] == 0)
-                    const Text('Belum ada transaksi pada periode ini.'),
-                  if (summary['gross_profit'] != null)
                     ListTile(
-                      title: const Text('Laba kotor'),
-                      subtitle: Text(rupiah(summary['gross_profit'])),
+                      title: const Text('Penjualan bersih'),
+                      subtitle: Text(rupiah(summary['net_sales'])),
                     ),
-                  if (summary['discount_total'] != null)
                     ListTile(
-                      title: const Text('Diskon'),
-                      subtitle: Text(rupiah(summary['discount_total'])),
+                      title: const Text('Jumlah transaksi'),
+                      subtitle: Text(
+                        '${summary['transaction_count'] ?? 'Belum tersedia'}',
+                      ),
                     ),
-                  if (data is Json) ReportSections(data),
-                  OutlinedButton(
-                    onPressed: refresh,
-                    child: const Text('Muat ulang'),
-                  ),
-                ],
+                    ListTile(
+                      title: const Text('Botol terjual'),
+                      subtitle: Text(
+                        '${summary['quantity_sold'] ?? 'Belum tersedia'}',
+                      ),
+                    ),
+                    if (summary['transaction_count'] == 0)
+                      const Text('Belum ada transaksi pada periode ini.'),
+                    if (summary['gross_profit'] != null)
+                      ListTile(
+                        title: const Text('Laba kotor'),
+                        subtitle: Text(rupiah(summary['gross_profit'])),
+                      ),
+                    if (summary['discount_total'] != null)
+                      ListTile(
+                        title: const Text('Diskon'),
+                        subtitle: Text(rupiah(summary['discount_total'])),
+                      ),
+                    if (data is Json) ReportSections(data),
+                  ],
+                ),
               );
             },
           ),

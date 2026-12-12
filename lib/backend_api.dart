@@ -7,14 +7,7 @@ import 'staff.dart';
 class TeaTimeApi extends BusinessApi {
   TeaTimeApi(super.config, super.accessToken, {super.refreshSession});
 
-  @override
-  Future<dynamic> request(
-    String method,
-    String path, {
-    Map<String, String>? query,
-    Json? body,
-    String? intent,
-  }) async {
+  Map<String, String> queryParams(String path, Map<String, String>? query) {
     final params = Map<String, String>.of(query ?? {});
     if (params['q']?.trim().isEmpty == true) params.remove('q');
     if (path == 'products' && params.containsKey('status')) {
@@ -24,6 +17,45 @@ class TeaTimeApi extends BusinessApi {
       params.remove('page');
       params.remove('limit');
     }
+    return params;
+  }
+
+  @override
+  Future<(List<Json>, bool)> readPage(
+    String path,
+    int page,
+    int limit,
+    Map<String, String> filters,
+  ) async {
+    int? total;
+    final rows = await sendRequest(
+      'GET',
+      path,
+      query: queryParams(path, {
+        ...filters,
+        'page': '$page',
+        'limit': '$limit',
+      }),
+      onMeta: (meta) => total = int.tryParse('${meta['total']}'),
+    );
+    if (rows is! List || total == null) {
+      throw const FormatException('Invalid list response');
+    }
+    return (
+      [for (final row in rows.whereType<Json>()) decodeRow(path, row)],
+      page * limit < total!,
+    );
+  }
+
+  @override
+  Future<dynamic> request(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Json? body,
+    String? intent,
+  }) async {
+    final params = queryParams(path, query);
     final payload = body == null ? null : encodeBody(path, body);
     final result = await super.request(
       method,

@@ -1,4 +1,5 @@
 import 'expense_detail.dart';
+
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -60,43 +61,27 @@ Map<String, WidgetBuilder> financePages(
   Json profile,
 ) => {
   if (features.contains('financial_reports') && can('reports.profit_loss'))
-    'Laba rugi':
-        (_) => FinancialReport(
-          api,
-          'reports/profit-loss',
-          const {
-            'net_sales': 'Penjualan bersih',
-            'cost_of_goods_sold': 'HPP penjualan',
-            'gross_profit': 'Laba kotor',
-            'operating_expenses': 'Beban operasional',
-            'net_profit': 'Laba bersih sederhana',
-          },
-        ),
+    'Laba rugi': (_) => FinancialReport(api, 'reports/profit-loss', const {
+      'net_sales': 'Penjualan bersih',
+      'cost_of_goods_sold': 'HPP penjualan',
+      'gross_profit': 'Laba kotor',
+      'operating_expenses': 'Beban operasional',
+      'net_profit': 'Laba bersih sederhana',
+    }),
   if (features.contains('financial_reports') && can('reports.cash_flow'))
-    'Arus kas':
-        (_) => FinancialReport(
-          api,
-          'reports/cash-flow',
-          const {
-            'opening_balance': 'Saldo awal',
-            'cash_in': 'Kas masuk',
-            'cash_out': 'Kas keluar',
-            'closing_balance': 'Saldo akhir',
-          },
-        ),
+    'Arus kas': (_) => FinancialReport(api, 'reports/cash-flow', const {
+      'opening_balance': 'Saldo awal',
+      'cash_in': 'Kas masuk',
+      'cash_out': 'Kas keluar',
+      'closing_balance': 'Saldo akhir',
+    }),
   if (features.contains('capital') && can('reports.capital'))
-    'Laporan modal':
-        (_) => FinancialReport(
-          api,
-          'reports/capital',
-          const {
-            'contributions': 'Setoran anggota',
-            'withdrawals': 'Penarikan',
-            'closing_capital': 'Modal akhir',
-          },
-        ),
-  if (can('reports.sales'))
-    'Laporan penjualan': (_) => SalesReportPage(api),
+    'Laporan modal': (_) => FinancialReport(api, 'reports/capital', const {
+      'contributions': 'Setoran anggota',
+      'withdrawals': 'Penarikan',
+      'closing_capital': 'Modal akhir',
+    }),
+  if (can('reports.sales')) 'Laporan penjualan': (_) => SalesReportPage(api),
   if (can('expenses.read'))
     'Pengeluaran': (_) => Records(
       api,
@@ -110,8 +95,8 @@ Map<String, WidgetBuilder> financePages(
           'Kategori operasional',
           options: {
             if (profile['expense_categories'] is List)
-              for (final c in (profile['expense_categories'] as List)
-                  .whereType<Json>())
+              for (final c
+                  in (profile['expense_categories'] as List).whereType<Json>())
                 if (c['id'] is String &&
                     c['name'] is String &&
                     c['type'] != 'INVENTORY' &&
@@ -119,10 +104,18 @@ Map<String, WidgetBuilder> financePages(
                   c['id']: c['name'],
           },
         ),
-        if(profile['cash_accounts'] is List) InputSpec('account_id','Akun pembayaran',optional:true,options:{
-          for(final account in (profile['cash_accounts'] as List).whereType<Json>())
-            if(account['opening_confirmed']==true) account['id']:account['name'],
-        }),
+        if (profile['cash_accounts'] is List)
+          InputSpec(
+            'account_id',
+            'Akun pembayaran',
+            optional: true,
+            options: {
+              for (final account
+                  in (profile['cash_accounts'] as List).whereType<Json>())
+                if (account['opening_confirmed'] == true)
+                  account['id']: account['name'],
+            },
+          ),
         InputSpec('notes', 'Catatan', optional: true),
       ],
       write: can('expenses.write'),
@@ -151,7 +144,6 @@ class FinanceHome extends StatefulWidget {
 
 class _FinanceHomeState extends State<FinanceHome> {
   DateTimeRange period = periodeBulanIni();
-  int version = 0;
   String get from => tanggalApi(period.start);
   String get to => tanggalApi(period.end);
 
@@ -182,37 +174,12 @@ class _FinanceHomeState extends State<FinanceHome> {
 
   void openPurchases() {
     final list = widget.operations['Pembelian'];
-    final create = widget.operations['Buat pembelian'];
-    if (list == null) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (ctx) => Scaffold(
-          appBar: AppBar(title: const Text('Pembelian')),
-          body: SafeArea(top: false, child: list(ctx)),
-          floatingActionButton: create == null
-              ? null
-              : FloatingActionButton.extended(
-                  backgroundColor: Tea.yellow,
-                  foregroundColor: Tea.ink,
-                  onPressed: () => open('Buat pembelian', create),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text(
-                    'Buat Pembelian',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-        ),
-      ),
-    );
+    if (list != null) open('Pembelian', list);
   }
 
   void openCashBook() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => CashBookPage(api: widget.api)),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => CashBookPage(api: widget.api)));
   }
 
   void openCapital() {
@@ -274,9 +241,7 @@ class _FinanceHomeState extends State<FinanceHome> {
           title: 'Laporan Penjualan',
           subtitle: 'Tren dan produk terlaris',
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => SalesReportPage(widget.api),
-            ),
+            MaterialPageRoute(builder: (_) => SalesReportPage(widget.api)),
           ),
         ),
       if (reports['Laporan modal'] != null || canCapital)
@@ -311,22 +276,12 @@ class _FinanceHomeState extends State<FinanceHome> {
         ),
     ];
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Keuangan'),
-        actions: [
-          IconButton(
-            tooltip: 'Muat ulang',
-            onPressed: () => setState(() => version++),
-            icon: const Icon(Icons.refresh, size: 20),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Keuangan')),
       body: SafeArea(
         top: false,
         child: DataView(
           api: widget.api,
-          key: ValueKey((from, to, version)),
+          key: ValueKey((from, to)),
           load: loadSummary,
           builder: (data, refresh) {
             final summary = data is Json ? data : <String, dynamic>{};
@@ -334,6 +289,7 @@ class _FinanceHomeState extends State<FinanceHome> {
               color: Tea.brown,
               onRefresh: () async => refresh(),
               child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                 children: [
                   Row(
@@ -529,7 +485,6 @@ class CashBookPage extends StatefulWidget {
 
 class _CashBookPageState extends State<CashBookPage> {
   DateTimeRange period = periodeBulanIni();
-  int version = 0;
 
   Future<Json> load() async {
     final result = <String, dynamic>{};
@@ -537,10 +492,7 @@ class _CashBookPageState extends State<CashBookPage> {
       final report = await widget.api.request(
         'GET',
         'reports/cash-flow',
-        query: {
-          'from': tanggalApi(period.start),
-          'to': tanggalApi(period.end),
-        },
+        query: {'from': tanggalApi(period.start), 'to': tanggalApi(period.end)},
       );
       if (report is Json) {
         result['summary'] = report['summary'] is Json
@@ -550,16 +502,22 @@ class _CashBookPageState extends State<CashBookPage> {
     } on Exception {
       result['summary'] = <String, dynamic>{};
     }
-    try {
-      final rows = await widget.api.request(
-        'GET',
+    final rows = <Json>[];
+    final filters = {
+      'from': tanggalApi(period.start),
+      'to': tanggalApi(period.end),
+    };
+    for (int page = 1; ; page++) {
+      final (items, more) = await widget.api.readPage(
         'cash/movements',
-        query: {'page': '1', 'limit': '100','from':tanggalApi(period.start),'to':tanggalApi(period.end)},
+        page,
+        100,
+        filters,
       );
-      result['rows'] = rows is List ? rows.whereType<Json>().toList() : <Json>[];
-    } on Exception {
-      result['rows'] = <Json>[];
+      rows.addAll(items);
+      if (!more || items.isEmpty) break;
     }
+    result['rows'] = rows;
     return result;
   }
 
@@ -571,13 +529,6 @@ class _CashBookPageState extends State<CashBookPage> {
   @override
   Widget build(BuildContext context) => TeaScaffold(
     title: 'Buku Kas',
-    actions: [
-      IconButton(
-        tooltip: 'Muat ulang',
-        onPressed: () => setState(() => version++),
-        icon: const Icon(Icons.refresh, size: 20),
-      ),
-    ],
     body: Column(
       children: [
         Padding(
@@ -593,7 +544,7 @@ class _CashBookPageState extends State<CashBookPage> {
         Expanded(
           child: DataView(
             api: widget.api,
-            key: ValueKey(version),
+            key: ValueKey((tanggalApi(period.start), tanggalApi(period.end))),
             load: load,
             builder: (data, refresh) {
               final map = data is Json ? data : <String, dynamic>{};
@@ -607,7 +558,8 @@ class _CashBookPageState extends State<CashBookPage> {
                 color: Tea.brown,
                 onRefresh: () async => refresh(),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                   children: [
                     TeaCard(
                       child: Column(
@@ -639,18 +591,13 @@ class _CashBookPageState extends State<CashBookPage> {
                     ),
                     const SectionHeader('Mutasi Kas'),
                     if (rows.isEmpty)
-                      const TeaCard(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 18),
-                          child: Center(
-                            child: Text(
-                              'Belum ada mutasi kas pada periode ini.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Tea.muted,
-                              ),
-                            ),
-                          ),
+                      TeaEmpty(
+                        icon: Icons.account_balance_wallet_outlined,
+                        title: 'Belum ada mutasi kas',
+                        message: 'Transaksi kas untuk periode yang dipilih akan tampil di sini.',
+                        action: OutlinedButton(
+                          onPressed: choosePeriod,
+                          child: const Text('Pilih periode'),
                         ),
                       )
                     else
@@ -668,7 +615,8 @@ class _CashBookPageState extends State<CashBookPage> {
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
-                                  color: row['amount'] is num &&
+                                  color:
+                                      row['amount'] is num &&
                                           (row['amount'] as num) < 0
                                       ? Tea.red
                                       : Tea.green,
@@ -704,17 +652,13 @@ class CapitalPage extends StatefulWidget {
 
 class _CapitalPageState extends State<CapitalPage> {
   DateTimeRange period = periodeBulanIni();
-  int version = 0;
 
   Future<Json> load() async {
     try {
       final data = await widget.api.request(
         'GET',
         'reports/capital',
-        query: {
-          'from': tanggalApi(period.start),
-          'to': tanggalApi(period.end),
-        },
+        query: {'from': tanggalApi(period.start), 'to': tanggalApi(period.end)},
       );
       if (data is Json) {
         return data['summary'] is Json ? data['summary'] as Json : data;
@@ -751,19 +695,15 @@ class _CapitalPageState extends State<CapitalPage> {
         TeaMenuRow(
           icon: Icons.list_alt,
           title: 'Riwayat Setoran',
-          onTap: () => openAction(
-            'Setoran modal',
-            widget.operations['Setoran modal']!,
-          ),
+          onTap: () =>
+              openAction('Setoran modal', widget.operations['Setoran modal']!),
         ),
       if (widget.operations['Anggota modal'] != null)
         TeaMenuRow(
           icon: Icons.groups_outlined,
           title: 'Anggota Modal',
-          onTap: () => openAction(
-            'Anggota modal',
-            widget.operations['Anggota modal']!,
-          ),
+          onTap: () =>
+              openAction('Anggota modal', widget.operations['Anggota modal']!),
         ),
       if (widget.operations['Tambah anggota'] != null)
         TeaMenuRow(
@@ -777,130 +717,123 @@ class _CapitalPageState extends State<CapitalPage> {
     ];
     return TeaScaffold(
       title: 'Modal',
-      actions: [
-        IconButton(
-          tooltip: 'Muat ulang',
-          onPressed: () => setState(() => version++),
-          icon: const Icon(Icons.refresh, size: 20),
-        ),
-      ],
       body: DataView(
         api: widget.api,
-        key: ValueKey((tanggalApi(period.start), tanggalApi(period.end), version)),
+        key: ValueKey((tanggalApi(period.start), tanggalApi(period.end))),
         load: load,
         builder: (data, refresh) {
           final summary = data is Json ? data : <String, dynamic>{};
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TeaPeriodButton(
-                  label: labelPeriode(period),
-                  onTap: choosePeriod,
+          return RefreshIndicator(
+            color: Tea.brown,
+            onRefresh: () async => refresh(),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TeaPeriodButton(
+                    label: labelPeriode(period),
+                    onTap: choosePeriod,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: const BoxDecoration(
-                  color: Tea.brown,
-                  borderRadius: Tea.radiusLarge,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Modal akhir',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white70,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        summary['closing_capital'] is num
-                            ? rupiah(summary['closing_capital'])
-                            : '—',
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: const BoxDecoration(
+                    color: Tea.brown,
+                    borderRadius: Tea.radiusLarge,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Modal akhir',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white70,
                         ),
                       ),
-                    ),
-                    const Divider(color: Colors.white24, height: 26),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Pemasukan',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: Colors.white70,
-                                ),
-                              ),
-                              Text(
-                                summary['contributions'] is num
-                                    ? rupiah(summary['contributions'])
-                                    : '—',
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
+                      const SizedBox(height: 6),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          summary['closing_capital'] is num
+                              ? rupiah(summary['closing_capital'])
+                              : '—',
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
                           ),
                         ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Penarikan',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: Colors.white70,
+                      ),
+                      const Divider(color: Colors.white24, height: 26),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Pemasukan',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: Colors.white70,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                summary['withdrawals'] is num
-                                    ? rupiah(summary['withdrawals'])
-                                    : '—',
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                                Text(
+                                  summary['contributions'] is num
+                                      ? rupiah(summary['contributions'])
+                                      : '—',
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Penarikan',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: Colors.white70,
+                                  ),
+                                ),
+                                Text(
+                                  summary['withdrawals'] is num
+                                      ? rupiah(summary['withdrawals'])
+                                      : '—',
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              if (actions.isNotEmpty) ...[
-                const SectionHeader('Tindakan'),
-                TeaMenuGroup(children: actions),
+                if (actions.isNotEmpty) ...[
+                  const SectionHeader('Tindakan'),
+                  TeaMenuGroup(children: actions),
+                ],
+                const SizedBox(height: 10),
               ],
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: refresh,
-                icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Muat ulang'),
-              ),
-            ],
+            ),
           );
         },
       ),

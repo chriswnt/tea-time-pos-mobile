@@ -1,4 +1,4 @@
-﻿import 'dashboard.dart';
+import 'dashboard.dart';
 import 'finance.dart';
 import 'more.dart';
 import 'operations.dart';
@@ -8,6 +8,7 @@ import 'records.dart';
 import 'sales.dart';
 import 'staff.dart';
 import 'ui/tea_design.dart';
+import 'ui/workspace_dock.dart';
 
 import 'package:provider/provider.dart';
 
@@ -82,9 +83,8 @@ class _WorkspaceState extends State<Workspace> {
         QuickLink(
           icon: Icons.calculate_outlined,
           label: 'HPP',
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => HppCalculator(api: api)),
-          ),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => HppCalculator(api: api))),
         ),
       if (operations['Pembelian'] != null)
         QuickLink(
@@ -113,6 +113,12 @@ class _WorkspaceState extends State<Workspace> {
                 : null,
           ),
         ),
+      if (staff.role == 'owner' && staff.can('products.read'))
+        (
+          'Produk',
+          Icons.inventory_2_outlined,
+          ProductsPage(api: api, staff: staff),
+        ),
       if (staff.cashier && staff.can('sales.checkout'))
         (
           'Kasir',
@@ -124,12 +130,6 @@ class _WorkspaceState extends State<Workspace> {
               child: Catalog(api, staff.data),
             ),
           ),
-        ),
-      if (staff.role == 'owner' && staff.can('products.read'))
-        (
-          'Produk',
-          Icons.inventory_2_outlined,
-          ProductsPage(api: api, staff: staff),
         ),
       if (staff.role != 'owner' && staff.can('sales.read'))
         (
@@ -167,20 +167,10 @@ class _WorkspaceState extends State<Workspace> {
       ),
       bottomNavigationBar: pages.length < 2
           ? null
-          : NavigationBar(
-              selectedIndex: index,
-              onDestinationSelected: (value) => setState(() {
-                tab = value;
-                _visited.add(value);
-              }),
-              destinations: pages
-                  .map(
-                    (page) => NavigationDestination(
-                      icon: Icon(page.$2),
-                      label: page.$1,
-                    ),
-                  )
-                  .toList(),
+          : WorkspaceDock(
+              items: [for (final page in pages) (page.$1, page.$2)],
+              selected: index,
+              onSelect: _select,
             ),
     );
   }

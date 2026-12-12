@@ -1,5 +1,49 @@
 # Changelog
 
+## Pembersihan file tidak terpakai, 11 Desember 2026
+
+- Hapus dependensi `cupertino_icons` yang tidak dipakai dari `pubspec.yaml`; `pubspec.lock` diperbarui.
+- Audit seluruh `lib/`: semua file Dart reachable dari `main.dart`, termasuk `http_client_io.dart` melalui conditional import.
+- Audit aset: hanya font Inter dan Cormorant Garamond yang dipakai; tidak ada aset gambar runtime yatim.
+- Bersihkan artefak build dan cache (~3.7 GB: `build/`, `.dart_tool/`, `ephemeral`, `.flutter-plugins-dependencies`) dengan `flutter clean`, lalu jalankan ulang `flutter pub get`.
+- `flutter analyze` bersih dan `flutter test` 49 lulus sebelum artefak build dibersihkan.
+
+## Ikon Android, 11 Desember 2026
+
+- Terapkan set ikon dari `IconKitchen-Output` ke `android/app/src/main/res`.
+- Ganti `ic_launcher.png` template Flutter pada mdpi–xxxhdpi.
+- Tambahkan adaptive icon `mipmap-anydpi-v26/ic_launcher.xml` dengan layer background, foreground, dan monochrome.
+- Verifikasi `flutter build apk --debug`, isi APK, pemasangan di emulator, dan ikon Tea Time muncul di app drawer (`docs/ui-review/android-launcher-icon.png`).
+
+## Halaman daftar data, 11 Desember 2026
+
+- Hapus seluruh tombol/ikon **Muat ulang**; daftar memakai pull-to-refresh (`RefreshIndicator` + `AlwaysScrollableScrollPhysics`).
+- Empty state hanya menampilkan satu CTA utama di tengah dan menyembunyikan FAB (`TeaRefreshEmpty`).
+- `TeaListFab` menjadi `FloatingActionButton` lingkaran standar dengan ikon `+` saja, tampil hanya saat data tersedia.
+- Search bar dan tombol Filter digabung sejajar dalam `TeaSearchFilterBar`.
+- Terapkan pola yang sama pada daftar Pembelian, Pengeluaran, Riwayat, Bahan, Anggota, Modal, Persediaan, Mutasi, Produksi, Produk, Pengguna, Resep, dan Buku Kas.
+- Perbarui pengujian daftar 0, 20, 21 catatan dan akses hanya-baca; total 49 tes lulus.
+
+## Form menu Lainnya, 11 Desember 2026
+
+Hapus AppBar ganda pada form anggota, modal, pembelian dan produksi. Bidang input memakai label di atas kartu putih dengan radius dan padding 16 dp. Tombol utama setinggi 52 dp berada di area bawah. Pengaturan usaha, item pembelian, filter dan alasan pembatalan kini menggunakan halaman form.
+
+## Splash screen, 11 Desember 2026
+
+Pusatkan seluruh konten splash pada sumbu horizontal.
+
+## Metode pembayaran, 11 Desember 2026
+
+Perbarui kartu Tunai, QRIS, Transfer Bank dan ringkasan pembayaran. Input tunai memakai pemisah ribuan titik dan menyediakan nominal cepat. Konfirmasi nontunai direset ketika kasir mengganti metode.
+
+## Backend lokal melalui USB, 11 Desember 2026
+
+Tambahkan opsi `-Usb` pada launcher PowerShell untuk meneruskan port 3000 melalui ADB dan memilih alamat API debug yang sesuai.
+
+## Dock navigasi, 11 Desember 2026
+
+Dock putih mengambang untuk navigasi utama. Tombol Kasir emas (#E5A93B) berada di antara Produk dan Keuangan pada tampilan owner.
+
 ## 10 Desember 2026 — Startup tanpa flag
 
 ### Ditambahkan

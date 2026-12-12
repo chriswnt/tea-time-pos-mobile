@@ -1,5 +1,37 @@
 # Handoff — Live Backend Integration
 
+## Pembersihan file tidak terpakai, 11 Desember 2026
+
+Tidak ada file Dart yatim: seluruh `lib/` reachable dari `main.dart`, termasuk `http_client_io.dart` melalui conditional import. `cupertino_icons` dihapus dari `pubspec.yaml`. Aset runtime hanya font Inter dan Cormorant Garamond; file OFL tetap disimpan untuk lisensi. `build/` dan `.dart_tool/` sudah dibersihkan, jadi jalankan `flutter build apk` untuk membuat APK baru. `android/.gradle` (~19 MB) sengaja dipertahankan sebagai cache build. Dokumentasi dan screenshot di `docs/` tidak dihapus karena menjadi referensi visual dan bukti verifikasi.
+
+## Ikon Android, 11 Desember 2026
+
+Aset berasal dari `C:\Users\CHRISTIAN\Downloads\IconKitchen-Output\android\res` dan disalin ke `android/app/src/main/res`. Manifest sudah menunjuk `@mipmap/ic_launcher`; API 26+ memakai `mipmap-anydpi-v26/ic_launcher.xml` dengan layer background, foreground, dan monochrome, sedangkan perangkat lama memakai PNG per kepadatan. Screenshot app drawer: [android-launcher-icon.png](ui-review/android-launcher-icon.png). `play_store_512.png` dari folder sumber tidak dibundel ke aplikasi; salin terpisah saat menyiapkan listing Play Store. Untuk mengganti ikon lagi, timpa seluruh folder mipmap tersebut lalu jalankan `flutter build apk --debug`.
+
+## Halaman daftar data, 11 Desember 2026
+
+Semua daftar memakai `RefreshIndicator` dengan `AlwaysScrollableScrollPhysics`; tombol/ikon **Muat ulang** sudah dihapus. Empty state memakai `TeaRefreshEmpty` dengan satu CTA utama, dan FAB (`TeaListFab`) berbentuk `CircleBorder` berikon `+` hanya tampil saat data tersedia. `TeaSearchFilterBar` menempatkan Search dan tombol Filter dalam satu baris. Records memakai readPage untuk membedakan satu halaman penuh dari daftar dengan halaman lanjutan. Pratinjau widget terbaru: [daftar terisi](ui-review/list-standard-filled.png) dan [empty state](ui-review/list-standard-empty.png) pada 390×844. Pratinjau lama [Pembelian](ui-review/list-pembelian-widget.png) dan [Pengeluaran](ui-review/list-pengeluaran-widget.png) tetap menjadi referensi historis. Emulator live mencapai login.
+
+## Form menu Lainnya, 11 Desember 2026
+
+Komponen form bersama berada di `lib/ui/tea_form.dart`. Form yang dibuka melalui `openTeaBuilder` dan sudah menyediakan AppBar mengimplementasikan `TeaRoutePage`. Lihat pratinjau widget [Tambah Anggota](ui-review/more-member-widget.png) dan [Draf Produksi](ui-review/more-production-widget.png). Emulator live mencapai login. Verifikasi form live memerlukan sesi owner.
+
+## Splash screen, 11 Desember 2026
+
+Lihat [screenshot splash Android](ui-review/live-splash-centered.png) dan uji posisi elemen di `test/startup_test.dart`.
+
+## Metode pembayaran, 11 Desember 2026
+
+Pratinjau [pembayaran tunai](ui-review/payment-cash-widget.png) berasal dari widget test. APK debug live telah dijalankan sampai layar login di emulator. Halaman pembayaran dengan sesi kasir live belum diverifikasi.
+
+## Backend lokal melalui USB, 11 Desember 2026
+
+Untuk menghubungkan ulang HP debug ke backend lokal, jalankan `.\run_live.ps1 -Usb -Device <device-id>`. Skrip mengatur adb reverse untuk port 3000. Login dan transaksi pada perangkat fisik belum diuji.
+
+## Dock navigasi, 11 Desember 2026
+
+Workspace menyusun tujuan sesuai izin staf. Tampilan dock berada di `lib/ui/workspace_dock.dart`. Saat Kasir tersedia, posisi lekukan mengikuti tombolnya. Pratinjau dari widget test tersedia di [dock-owner-widget.png](ui-review/dock-owner-widget.png). APK debug live mencapai layar login di emulator. Verifikasi dock dengan sesi owner masih tertunda.
+
 ## Startup tanpa flag, 10 Desember 2026
 
 `flutter run` sekarang langsung memakai backend live tanpa `--dart-define-from-file`. `AppConfig.live()` mengisi define yang kosong dengan konfigurasi publik default di `lib/config.dart`:

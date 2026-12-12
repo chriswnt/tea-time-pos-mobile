@@ -171,16 +171,21 @@ class _CatalogState extends State<Catalog> {
                     ),
                   Expanded(
                     child: rows.isEmpty
-                        ? TeaEmpty(
+                        ? TeaRefreshEmpty(
+                            onRefresh: () async => refresh(),
                             icon: Icons.local_drink_outlined,
+                            title: search.isEmpty && active == 'Semua'
+                                ? 'Belum ada produk aktif'
+                                : 'Tidak ada produk yang cocok',
                             message: search.isEmpty && active == 'Semua'
-                                ? 'Belum ada produk aktif.'
-                                : 'Tidak ada produk yang cocok.',
+                                ? 'Produk aktif dari katalog akan tersedia untuk transaksi.'
+                                : 'Periksa kata kunci dan kategori yang dipilih.',
                           )
                         : RefreshIndicator(
                             color: Tea.brown,
                             onRefresh: () async => refresh(),
                             child: ListView.separated(
+                              physics: const AlwaysScrollableScrollPhysics(),
                               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                               itemCount: rows.length,
                               separatorBuilder: (_, _) =>
@@ -349,9 +354,7 @@ class _StepButton extends StatelessWidget {
       maximumSize: const Size(30, 30),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       padding: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
     icon: Icon(icon, size: 17),
   );
@@ -370,7 +373,8 @@ class _CartPageState extends State<CartPage> {
   Json get policy =>
       widget.profile['checkout'] is Json ? widget.profile['checkout'] : {};
   int get rate =>
-      policy['ktm_enabled'] != false && policy['ktm_discount_per_unit'] is int &&
+      policy['ktm_enabled'] != false &&
+          policy['ktm_discount_per_unit'] is int &&
           policy['ktm_discount_per_unit'] >= 0
       ? policy['ktm_discount_per_unit']
       : 0;
@@ -422,8 +426,7 @@ class _CartPageState extends State<CartPage> {
                                 ),
                                 SizedBox(width: 4),
                                 Tooltip(
-                                  message:
-                                      'Diskon berlaku per botol untuk pelanggan KTM.',
+                                  message: 'Diskon berlaku per botol untuk pelanggan KTM.',
                                   child: Icon(
                                     Icons.info_outline,
                                     size: 14,
@@ -535,7 +538,10 @@ class _CartLine extends StatelessWidget {
             child: Text(
               '$qty',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           _StepButton(
